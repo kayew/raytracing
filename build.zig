@@ -4,19 +4,16 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const vec3 = b.createModule(.{
-        .root_source_file = b.path("src/vec3.zig"),
+    const util = b.createModule(.{
+        .root_source_file = b.path("src/util.zig"),
         .target = target,
         .optimize = optimize,
     });
 
-    const color = b.createModule(.{
-        .root_source_file = b.path("src/color.zig"),
+    const vec3 = b.createModule(.{
+        .root_source_file = b.path("src/vec3.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{
-            .{ .name = "vec3", .module = vec3 },
-        },
     });
 
     const ray = b.createModule(.{
@@ -32,7 +29,19 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/interval.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{},
+        .imports = &.{
+            .{ .name = "util", .module = util },
+        },
+    });
+
+    const color = b.createModule(.{
+        .root_source_file = b.path("src/color.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+            .{ .name = "interval", .module = interval },
+        },
     });
 
     const hittable = b.createModule(.{
@@ -56,6 +65,7 @@ pub fn build(b: *std.Build) void {
             .{ .name = "ray", .module = ray },
             .{ .name = "interval", .module = interval },
             .{ .name = "hittable", .module = hittable },
+            .{ .name = "util", .module = util },
         },
     });
 

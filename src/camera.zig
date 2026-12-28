@@ -1,6 +1,7 @@
 const std = @import("std");
 const vec3 = @import("vec3");
 const color = @import("color");
+const util = @import("util");
 
 const Ray = @import("ray").Ray;
 
@@ -12,9 +13,11 @@ pub const Camera = struct {
     // Camera configuration
     aspect_ratio: f64 = 1.0,
     image_width: usize = 100,
+    samples_per_pixel: usize = 10,
 
     // Calculated camera properties
     image_height: usize = undefined,
+    pixel_samples_scale: f64 = undefined,
     center: vec3.Point3 = undefined,
     pixel00_loc: vec3.Point3 = undefined,
     pixel_delta_u: vec3.Vec3 = undefined,
@@ -27,20 +30,14 @@ pub const Camera = struct {
 
         for (0..self.image_height) |j| {
             std.debug.print("\rScanlines remaining: {d}   ", .{self.image_height - j});
-
-            const y: f64 = @floatFromInt(j);
-
             for (0..self.image_width) |i| {
-                const x: f64 = @floatFromInt(i);
+                var pixel_color: color.Color = .{ 0, 0, 0 };
+                for (0..self.samples_per_pixel) |_| {
+                    const r = self.getRay(i, j);
+                    pixel_color += rayColor(&r, world);
+                }
 
-                const pixel_center = self.pixel00_loc +
-                    vec3.scaled(self.pixel_delta_u, x) +
-                    vec3.scaled(self.pixel_delta_v, y);
-
-                const ray_direction = pixel_center - self.center;
-                const r = Ray.init(self.center, ray_direction);
-
-                try color.writeColor(out, rayColor(&r, world));
+                try color.writeColor(out, vec3.scaled(pixel_color, self.pixel_samples_scale));
             }
         }
 
@@ -54,6 +51,8 @@ pub const Camera = struct {
         self.image_height = @max(1, @as(usize, @trunc(width / self.aspect_ratio)));
 
         const height: f64 = @floatFromInt(self.image_height);
+
+        self.pixel_samples_scale = 1.0 / @as(f64, @floatFromInt(self.samples_per_pixel));
 
         self.center = .{ 0, 0, 0 };
 
@@ -77,6 +76,27 @@ pub const Camera = struct {
             vec3.div(viewport_v, 2);
 
         self.pixel00_loc = viewport_upper_left + vec3.scaled(self.pixel_delta_u + self.pixel_delta_v, 0.5);
+    }
+
+    fn getRay(self: Camera, i: usize, j: usize) Ray {
+        const offset = sample_square();
+        const off_x, const off_y, _ = offset;
+
+        const x: f64 = @floatFromInt(i);
+        const y: f64 = @floatFromInt(j);
+
+        const pixel_sample = self.pixel00_loc +
+            vec3.scaled(self.pixel_delta_u, x + off_x) +
+            vec3.scaled(self.pixel_delta_v, y + off_y);
+
+        const ray_origin = self.center;
+        const ray_dir = pixel_sample - ray_origin;
+
+        return Ray.init(ray_origin, ray_dir);
+    }
+
+    fn sample_square() vec3.Vec3 {
+        return .{ util.randomDouble() - 0.5, util.randomDouble() - 0.5, 0 };
     }
 
     fn rayColor(r: *const Ray, world: *const Hittable) color.Color {
