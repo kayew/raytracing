@@ -3,8 +3,25 @@ const vec3 = @import("vec3");
 const color = @import("color");
 const Ray = @import("ray").Ray;
 
-fn rayColor(_: *const Ray) color.Color {
-    return .{ 0, 0, 0 };
+fn rayColor(r: *const Ray) color.Color {
+    if (hitSphere(&.{ 0, 0, -1 }, 0.5, r)) {
+        return .{ 1, 0, 0 };
+    }
+
+    const unit_direction = vec3.unitVector(r.direction);
+    const a = 0.5 * (unit_direction[1] + 1.0);
+
+    return vec3.scaled(.{ 1.0, 1.0, 1.0 }, 1.0 - a) +
+        vec3.scaled(.{ 0.5, 0.7, 1.0 }, a);
+}
+
+fn hitSphere(center: *const vec3.Point3, radius: f64, r: *const Ray) bool {
+    const oc: vec3.Vec3 = center.* - r.origin;
+    const a = vec3.dot(r.direction, r.direction);
+    const b = -2.0 * vec3.dot(r.direction, oc);
+    const c = vec3.dot(oc, oc) - (radius * radius);
+    const discrim = b * b - 4 * a * c;
+    return discrim >= 0;
 }
 
 pub fn main(init: std.process.Init) !void {
