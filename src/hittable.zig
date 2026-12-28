@@ -1,6 +1,7 @@
 const std = @import("std");
 const vec3 = @import("vec3");
 const Ray = @import("ray").Ray;
+const Interval = @import("interval").Interval;
 
 pub const HitRecord = struct {
     p: vec3.Point3,
@@ -18,9 +19,9 @@ pub const Hittable = union(enum) {
     sphere: Sphere,
     list: *const HittableList,
 
-    pub fn hit(self: Hittable, r: *const Ray, t_min: f64, t_max: f64) ?HitRecord {
+    pub fn hit(self: Hittable, r: *const Ray, ray_t: Interval) ?HitRecord {
         return switch (self) {
-            inline else => |obj| obj.hit(r, t_min, t_max),
+            inline else => |obj| obj.hit(r, ray_t),
         };
     }
 };
@@ -45,13 +46,13 @@ pub const HittableList = struct {
         self.objects.clearRetainingCapacity();
     }
 
-    pub fn hit(self: *const HittableList, r: *const Ray, t_min: f64, t_max: f64) ?HitRecord {
-        var closest = t_max;
+    pub fn hit(self: *const HittableList, r: *const Ray, ray_t: Interval) ?HitRecord {
+        var closest = ray_t;
         var result: ?HitRecord = null;
 
         for (self.objects.items) |object| {
-            if (object.hit(r, t_min, closest)) |record| {
-                closest = record.t;
+            if (object.hit(r, closest)) |record| {
+                closest.max = record.t;
                 result = record;
             }
         }
@@ -64,7 +65,7 @@ pub const Sphere = struct {
     center: vec3.Point3,
     radius: f64,
 
-    pub fn hit(self: Sphere, r: *const Ray, t_min: f64, t_max: f64) ?HitRecord {
+    pub fn hit(self: Sphere, r: *const Ray, ray_t: Interval) ?HitRecord {
         const oc = self.center - r.origin;
         const a = vec3.lengthSquared(r.direction);
         const h = vec3.dot(r.direction, oc);
@@ -78,10 +79,10 @@ pub const Sphere = struct {
 
         var root = (h - sqrtd) / a;
 
-        if (root <= t_min or root >= t_max) {
+        if (!ray_t.surrounds(root)) {
             root = (h + sqrtd) / a;
 
-            if (root <= t_min or root >= t_max)
+            if (!ray_t.surrounds(root))
                 return null;
         }
 

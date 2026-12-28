@@ -1,14 +1,17 @@
 const std = @import("std");
 const vec3 = @import("vec3");
 const color = @import("color");
+
 const Ray = @import("ray").Ray;
 
 const hittable = @import("hittable");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
 
+const Interval = @import("interval").Interval;
+
 fn rayColor(r: *const Ray, world: *const Hittable) color.Color {
-    if (world.hit(r, 0, std.math.inf(f64))) |rec| {
+    if (world.hit(r, Interval.positive)) |rec| {
         return vec3.scaled(rec.normal + @as(vec3.Vec3, @splat(1.0)), 0.5);
     }
 
