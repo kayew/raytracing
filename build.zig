@@ -46,6 +46,19 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const camera = b.createModule(.{
+        .root_source_file = b.path("src/camera.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+            .{ .name = "color", .module = color },
+            .{ .name = "ray", .module = ray },
+            .{ .name = "interval", .module = interval },
+            .{ .name = "hittable", .module = hittable },
+        },
+    });
+
     const exe = b.addExecutable(.{
         .name = "raytracing",
         .root_module = b.createModule(.{
@@ -58,6 +71,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "ray", .module = ray },
                 .{ .name = "hittable", .module = hittable },
                 .{ .name = "interval", .module = interval },
+                .{ .name = "camera", .module = camera },
             },
         }),
     });
