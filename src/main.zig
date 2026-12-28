@@ -3,26 +3,13 @@ const vec3 = @import("vec3");
 const color = @import("color");
 const Ray = @import("ray").Ray;
 
-fn hitSphere(center: *const vec3.Point3, radius: f64, r: *const Ray) f64 {
-    const oc: vec3.Vec3 = center.* - r.origin;
-    const a = vec3.lengthSquared(r.direction);
-    const h = vec3.dot(r.direction, oc);
-    const c = vec3.lengthSquared(oc) - (radius * radius);
-    const discrim = (h * h) - (a * c);
+const hittable = @import("hittable");
+const Hittable = hittable.Hittable;
+const HittableList = hittable.HittableList;
 
-    if (discrim < 0) {
-        return -1.0;
-    } else {
-        return (h - @sqrt(discrim)) / a;
-    }
-}
-
-fn rayColor(r: *const Ray) color.Color {
-    const t = hitSphere(&.{ 0, 0, -1 }, 0.5, r);
-    if (t > 0.0) {
-        const n: vec3.Vec3 = vec3.unitVector(r.at(t) - @as(vec3.Vec3, .{ 0, 0, -1 }));
-        const x, const y, const z = n;
-        return vec3.scaled(.{ x + 1, y + 1, z + 1 }, 0.5);
+fn rayColor(r: *const Ray, world: *const Hittable) color.Color {
+    if (world.hit(r, 0, std.math.inf(f64))) |rec| {
+        return vec3.scaled(rec.normal + @as(vec3.Vec3, @splat(1.0)), 0.5);
     }
 
     const unit_direction = vec3.unitVector(r.direction);
@@ -42,6 +29,26 @@ pub fn main(init: std.process.Init) !void {
     const calculated_height: usize = @trunc(width / aspect_ratio);
     const image_height = @max(1, calculated_height);
     const height: f64 = @floatFromInt(image_height);
+
+    // World
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    try world.add(.{
+        .sphere = .{
+            .center = .{ 0, 0, -1 },
+            .radius = 0.5,
+        },
+    });
+
+    try world.add(.{
+        .sphere = .{
+            .center = .{ 0, -100.5, -1 },
+            .radius = 100,
+        },
+    });
+
+    const scene: Hittable = .{ .list = &world };
 
     // Camera
     const focal_length: f64 = 1.0;
@@ -88,7 +95,7 @@ pub fn main(init: std.process.Init) !void {
             const ray_direction = pixel_center - camera_center;
             const r = Ray.init(camera_center, ray_direction);
 
-            try color.writeColor(stdout, rayColor(&r));
+            try color.writeColor(stdout, rayColor(&r, &scene));
         }
     }
 

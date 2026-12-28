@@ -28,6 +28,16 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const hittable = b.createModule(.{
+        .root_source_file = b.path("src/hittable.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+            .{ .name = "ray", .module = ray },
+        },
+    });
+
     const exe = b.addExecutable(.{
         .name = "raytracing",
         .root_module = b.createModule(.{
@@ -38,6 +48,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "vec3", .module = vec3 },
                 .{ .name = "color", .module = color },
                 .{ .name = "ray", .module = ray },
+                .{ .name = "hittable", .module = hittable },
             },
         }),
     });
