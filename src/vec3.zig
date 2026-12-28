@@ -2,7 +2,6 @@ const std = @import("std");
 
 pub const Vec3 = @Vector(3, f64);
 pub const Point3 = Vec3;
-pub const Color = Vec3;
 
 pub const zero: Vec3 = @splat(0);
 

@@ -1,4 +1,6 @@
 const std = @import("std");
+const Vec3 = @import("vec3.zig");
+const Color = @import("color.zig");
 
 pub fn main(init: std.process.Init) !void {
     const image_width: i32 = 256;
@@ -13,18 +15,16 @@ pub fn main(init: std.process.Init) !void {
     for (0..image_height) |j| {
         std.debug.print("Scanlines remaining: {d}\n", .{image_height - j});
         for (0..image_width) |i| {
-            const r = @as(f64, @floatFromInt(i)) / (image_width - 1);
-            const g = @as(f64, @floatFromInt(j)) / (image_height - 1);
-            const b: f64 = 0.0;
+            const pixelColor: Color.Color = .{
+                @as(f64, @floatFromInt(i)) / (image_width - 1),
+                @as(f64, @floatFromInt(j)) / (image_height - 1),
+                0.0,
+            };
 
-            const ir: u8 = @intFromFloat(255.999 * r);
-            const ig: u8 = @intFromFloat(255.999 * g);
-            const ib: u8 = @intFromFloat(255.999 * b);
-
-            try stdout.print("{d} {d} {d}\n", .{ ir, ig, ib });
+            try Color.writeColor(stdout, pixelColor);
         }
     }
 
-    std.debug.print("Done.                 \n", .{});
+    std.debug.print("Done.\n", .{});
     try stdout.flush();
 }
