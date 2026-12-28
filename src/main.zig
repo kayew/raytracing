@@ -5,15 +5,15 @@ const Ray = @import("ray").Ray;
 
 fn hitSphere(center: *const vec3.Point3, radius: f64, r: *const Ray) f64 {
     const oc: vec3.Vec3 = center.* - r.origin;
-    const a = vec3.dot(r.direction, r.direction);
-    const b = -2.0 * vec3.dot(r.direction, oc);
-    const c = vec3.dot(oc, oc) - (radius * radius);
-    const discrim = b * b - 4 * a * c;
+    const a = vec3.lengthSquared(r.direction);
+    const h = vec3.dot(r.direction, oc);
+    const c = vec3.lengthSquared(oc) - (radius * radius);
+    const discrim = (h * h) - (a * c);
 
     if (discrim < 0) {
         return -1.0;
     } else {
-        return (-b - @sqrt(discrim)) / (2.0 * a);
+        return (h - @sqrt(discrim)) / a;
     }
 }
 
