@@ -3,9 +3,26 @@ const vec3 = @import("vec3");
 const color = @import("color");
 const Ray = @import("ray").Ray;
 
+fn hitSphere(center: *const vec3.Point3, radius: f64, r: *const Ray) f64 {
+    const oc: vec3.Vec3 = center.* - r.origin;
+    const a = vec3.dot(r.direction, r.direction);
+    const b = -2.0 * vec3.dot(r.direction, oc);
+    const c = vec3.dot(oc, oc) - (radius * radius);
+    const discrim = b * b - 4 * a * c;
+
+    if (discrim < 0) {
+        return -1.0;
+    } else {
+        return (-b - @sqrt(discrim)) / (2.0 * a);
+    }
+}
+
 fn rayColor(r: *const Ray) color.Color {
-    if (hitSphere(&.{ 0, 0, -1 }, 0.5, r)) {
-        return .{ 1, 0, 0 };
+    const t = hitSphere(&.{ 0, 0, -1 }, 0.5, r);
+    if (t > 0.0) {
+        const n: vec3.Vec3 = vec3.unitVector(r.at(t) - @as(vec3.Vec3, .{ 0, 0, -1 }));
+        const x, const y, const z = n;
+        return vec3.scaled(.{ x + 1, y + 1, z + 1 }, 0.5);
     }
 
     const unit_direction = vec3.unitVector(r.direction);
@@ -13,15 +30,6 @@ fn rayColor(r: *const Ray) color.Color {
 
     return vec3.scaled(.{ 1.0, 1.0, 1.0 }, 1.0 - a) +
         vec3.scaled(.{ 0.5, 0.7, 1.0 }, a);
-}
-
-fn hitSphere(center: *const vec3.Point3, radius: f64, r: *const Ray) bool {
-    const oc: vec3.Vec3 = center.* - r.origin;
-    const a = vec3.dot(r.direction, r.direction);
-    const b = -2.0 * vec3.dot(r.direction, oc);
-    const c = vec3.dot(oc, oc) - (radius * radius);
-    const discrim = b * b - 4 * a * c;
-    return discrim >= 0;
 }
 
 pub fn main(init: std.process.Init) !void {
