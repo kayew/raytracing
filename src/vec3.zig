@@ -5,6 +5,10 @@ pub const Point3 = Vec3;
 
 pub const zero: Vec3 = @splat(0);
 
+pub fn div(v: Vec3, divisor: f64) Vec3 {
+    return v / @as(Vec3, @splat(divisor));
+}
+
 pub fn dot(a: Vec3, b: Vec3) f64 {
     return @reduce(.Add, a * b);
 }

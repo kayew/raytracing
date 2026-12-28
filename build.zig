@@ -4,12 +4,41 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const vec3 = b.createModule(.{
+        .root_source_file = b.path("src/vec3.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const color = b.createModule(.{
+        .root_source_file = b.path("src/color.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+        },
+    });
+
+    const ray = b.createModule(.{
+        .root_source_file = b.path("src/ray.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+        },
+    });
+
     const exe = b.addExecutable(.{
         .name = "raytracing",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .imports = &.{
+                .{ .name = "vec3", .module = vec3 },
+                .{ .name = "color", .module = color },
+                .{ .name = "ray", .module = ray },
+            },
         }),
     });
 
