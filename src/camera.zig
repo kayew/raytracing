@@ -120,8 +120,9 @@ pub const Camera = struct {
 
     fn rayColor(r: *const Ray, world: *const Hittable) color.Color {
         if (world.hit(r, Interval.positive)) |rec| {
+            const direction = vec3.randomOnHemisphere(rec.normal);
             return vec3.scaled(
-                rec.normal + @as(vec3.Vec3, @splat(1.0)),
+                rayColor(&Ray.init(rec.p, direction), world),
                 0.5,
             );
         }

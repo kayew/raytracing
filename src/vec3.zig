@@ -1,4 +1,5 @@
 const std = @import("std");
+const util = @import("util");
 
 pub const Vec3 = @Vector(3, f64);
 pub const Point3 = Vec3;
@@ -35,6 +36,37 @@ pub fn scaled(v: Vec3, factor: f64) Vec3 {
 
 pub fn unitVector(v: Vec3) Vec3 {
     return v / @as(Vec3, @splat(length(v)));
+}
+
+pub fn random() Vec3 {
+    return .{ util.randomDouble(), util.randomDouble(), util.randomDouble() };
+}
+
+pub fn randomRange(min: f64, max: f64) Vec3 {
+    return .{
+        util.randomDoubleRange(min, max),
+        util.randomDoubleRange(min, max),
+        util.randomDoubleRange(min, max),
+    };
+}
+
+pub fn randomUnitVector() Vec3 {
+    while (true) {
+        const p = randomRange(-1, 1);
+        const lensq = lengthSquared(p);
+        if (1e-160 < lensq and lensq <= 1) {
+            return div(p, lensq);
+        }
+    }
+}
+
+pub fn randomOnHemisphere(normal: Vec3) Vec3 {
+    const on_unit_sphere = randomUnitVector();
+    if (dot(on_unit_sphere, normal) > 0.0) {
+        return on_unit_sphere;
+    } else {
+        return -on_unit_sphere;
+    }
 }
 
 pub fn write(out: *std.Io.Writer, v: Vec3) !void {

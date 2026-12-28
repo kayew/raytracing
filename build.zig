@@ -14,6 +14,9 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/vec3.zig"),
         .target = target,
         .optimize = optimize,
+        .imports = &.{
+            .{ .name = "util", .module = util },
+        },
     });
 
     const ray = b.createModule(.{
