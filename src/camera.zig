@@ -20,6 +20,9 @@ pub const Camera = struct {
     lookat: vec3.Point3 = .{ 0, 0, -1 },
     vup: vec3.Vec3 = .{ 0, 1, 0 },
 
+    defocus_angle: f64 = 0,
+    focus_dist: f64 = 10,
+
     // Internal rendering state
     const RenderState = struct {
         image_height: usize,
@@ -28,10 +31,11 @@ pub const Camera = struct {
         pixel00_loc: vec3.Point3,
         pixel_delta_u: vec3.Vec3,
         pixel_delta_v: vec3.Vec3,
-
         u: vec3.Vec3,
         v: vec3.Vec3,
         w: vec3.Vec3,
+        defocus_disk_u: vec3.Vec3,
+        defocus_disk_v: vec3.Vec3,
     };
 
     pub fn render(self: *const Camera, world: *const Hittable, out: *std.Io.Writer) !void {
@@ -51,7 +55,7 @@ pub const Camera = struct {
                 var pixel_color: color.Color = @splat(0);
 
                 for (0..self.samples_per_pixel) |_| {
-                    const r = getRay(&state, i, j);
+                    const r = getRay(self, &state, i, j);
                     pixel_color += rayColor(&r, self.max_depth, world);
                 }
 
@@ -79,10 +83,9 @@ pub const Camera = struct {
 
         // Viewport dimensions
         const look_delta = self.lookfrom - self.lookat;
-        const focal_length: f64 = vec3.length(look_delta);
         const theta = util.degreeToRad(self.vfov);
         const h = @tan(theta / 2);
-        const viewport_height = 2 * h * focal_length;
+        const viewport_height = 2 * h * self.focus_dist;
         const viewport_width = viewport_height * (width / height);
 
         const w = vec3.unitVector(look_delta);
@@ -99,9 +102,13 @@ pub const Camera = struct {
 
         // Upper-left viewport location
         const viewport_upper_left = center -
-            vec3.scaled(w, focal_length) -
+            vec3.scaled(w, self.focus_dist) -
             vec3.div(viewport_u, 2) -
             vec3.div(viewport_v, 2);
+
+        const defocus_radius = self.focus_dist * @tan(util.degreeToRad(self.defocus_angle / 2));
+        const defocus_disk_u = vec3.scaled(u, defocus_radius);
+        const defocus_disk_v = vec3.scaled(v, defocus_radius);
 
         const pixel00_loc = viewport_upper_left +
             vec3.scaled(pixel_delta_u + pixel_delta_v, 0.5);
@@ -116,10 +123,12 @@ pub const Camera = struct {
             .u = u,
             .v = v,
             .w = w,
+            .defocus_disk_u = defocus_disk_u,
+            .defocus_disk_v = defocus_disk_v,
         };
     }
 
-    fn getRay(state: *const RenderState, i: usize, j: usize) Ray {
+    fn getRay(self: *const Camera, state: *const RenderState, i: usize, j: usize) Ray {
         const off_x, const off_y, _ = sampleSquare();
 
         const x: f64 = @floatFromInt(i);
@@ -129,7 +138,7 @@ pub const Camera = struct {
             vec3.scaled(state.pixel_delta_u, x + off_x) +
             vec3.scaled(state.pixel_delta_v, y + off_y);
 
-        const ray_origin = state.center;
+        const ray_origin = if (self.defocus_angle <= 0) state.center else defocusDiskSample(state);
         const ray_dir = pixel_sample - ray_origin;
 
         return Ray.init(ray_origin, ray_dir);
@@ -137,6 +146,13 @@ pub const Camera = struct {
 
     fn sampleSquare() vec3.Vec3 {
         return .{ util.randomDouble() - 0.5, util.randomDouble() - 0.5, 0 };
+    }
+
+    fn defocusDiskSample(state: *const RenderState) vec3.Point3 {
+        const p = vec3.randomInUnitDisk();
+        return state.center +
+            vec3.scaled(state.defocus_disk_u, p[0]) +
+            vec3.scaled(state.defocus_disk_v, p[1]);
     }
 
     fn rayColor(r: *const Ray, depth: usize, world: *const Hittable) color.Color {

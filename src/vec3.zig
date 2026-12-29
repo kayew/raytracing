@@ -43,6 +43,14 @@ pub fn unitVector(v: Vec3) Vec3 {
     return v / @as(Vec3, @splat(length(v)));
 }
 
+pub fn randomInUnitDisk() Vec3 {
+    while (true) {
+        const p = .{ util.randomDoubleRange(-1, 1), util.randomDoubleRange(-1, 1), 0 };
+        if (lengthSquared(p) < 1)
+            return p;
+    }
+}
+
 pub fn random() Vec3 {
     return .{ util.randomDouble(), util.randomDouble(), util.randomDouble() };
 }
