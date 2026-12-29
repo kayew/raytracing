@@ -67,6 +67,7 @@ pub fn build(b: *std.Build) void {
             .{ .name = "hittable", .module = hittable },
             .{ .name = "ray", .module = ray },
             .{ .name = "color", .module = color },
+            .{ .name = "util", .module = util },
         },
     });
 

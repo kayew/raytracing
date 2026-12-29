@@ -78,6 +78,22 @@ pub fn reflect(v: Vec3, n: Vec3) Vec3 {
     return v - scaled(n, 2 * dot(v, n));
 }
 
+pub fn refract(uv: Vec3, n: Vec3, etai_over_etat: f64) Vec3 {
+    const cos_theta = @min(dot(-uv, n), 1.0);
+
+    const r_out_perp = scaled(
+        uv + scaled(n, cos_theta),
+        etai_over_etat,
+    );
+
+    const r_out_parallel = scaled(
+        n,
+        -@sqrt(@abs(1.0 - lengthSquared(r_out_perp))),
+    );
+
+    return r_out_perp + r_out_parallel;
+}
+
 pub fn write(out: *std.Io.Writer, v: Vec3) !void {
     try out.print("{d} {d} {d}", .{ v[0], v[1], v[2] });
 }

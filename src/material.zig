@@ -1,5 +1,6 @@
 const std = @import("std");
 const vec3 = @import("vec3");
+const util = @import("util");
 const HitRecord = @import("hittable").HitRecord;
 const Ray = @import("ray").Ray;
 const Color = @import("color").Color;
@@ -12,6 +13,7 @@ pub const ScatterRecord = struct {
 pub const Material = union(enum) {
     lambertian: Lambertian,
     metal: Metal,
+    dielectric: Dielectric,
 
     pub fn scatter(
         self: Material,
@@ -46,17 +48,64 @@ pub const Lambertian = struct {
 
 pub const Metal = struct {
     albedo: Color,
+    fuzz: f64,
+
+    pub fn init(albedo: Color, fuzz: f64) Metal {
+        return .{
+            .albedo = albedo,
+            .fuzz = @min(fuzz, 1.0),
+        };
+    }
 
     pub fn scatter(
         self: Metal,
         r_in: *const Ray,
         rec: *const HitRecord,
     ) ?ScatterRecord {
-        const reflected = vec3.reflect(r_in.direction, rec.normal);
+        var reflected = vec3.reflect(r_in.direction, rec.normal);
+
+        reflected = vec3.unitVector(reflected) +
+            vec3.scaled(vec3.randomUnitVector(), self.fuzz);
+
+        if (vec3.dot(reflected, rec.normal) <= 0)
+            return null;
 
         return .{
             .attenuation = self.albedo,
             .scattered = Ray.init(rec.p, reflected),
         };
+    }
+};
+
+pub const Dielectric = struct {
+    refraction_index: f64,
+
+    pub fn scatter(
+        self: Dielectric,
+        r_in: *const Ray,
+        rec: *const HitRecord,
+    ) ?ScatterRecord {
+        const ri = if (rec.front_face) 1.0 / self.refraction_index else self.refraction_index;
+        const unit_direction = vec3.unitVector(r_in.direction);
+
+        const cos_theta = @min(1.0, vec3.dot(-unit_direction, rec.normal));
+        const sin_theta = @sqrt(1 - cos_theta * cos_theta);
+
+        const cannot_refract = ri * sin_theta > 1.0;
+        const direction = if (cannot_refract or reflectance(cos_theta, ri) > util.randomDouble())
+            vec3.reflect(unit_direction, rec.normal)
+        else
+            vec3.refract(unit_direction, rec.normal, ri);
+
+        return .{
+            .attenuation = .{ 1.0, 1.0, 1.0 },
+            .scattered = Ray.init(rec.p, direction),
+        };
+    }
+
+    fn reflectance(cosine: f64, ri: f64) f64 {
+        var r0 = (1 - ri) / (1 + ri);
+        r0 *= r0;
+        return r0 + (1 - r0) * std.math.pow(f64, (1 - cosine), 5);
     }
 };

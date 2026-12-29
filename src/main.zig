@@ -8,7 +8,8 @@ const hittable = @import("hittable");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
 
-const Material = @import("material").Material;
+const mats = @import("material");
+const Material = mats.Material;
 
 const Interval = @import("interval").Interval;
 
@@ -26,10 +27,11 @@ pub fn main(init: std.process.Init) !void {
         .lambertian = .{ .albedo = .{ 0.1, 0.2, 0.5 } },
     };
     const mat_left: Material = .{
-        .metal = .{ .albedo = .{ 0.8, 0.8, 0.8 } },
+        .dielectric = .{ .refraction_index = 1.50 },
     };
+    const mat_bubble: Material = .{ .dielectric = .{ .refraction_index = 1.0 / 1.5 } };
     const mat_right: Material = .{
-        .metal = .{ .albedo = .{ 0.8, 0.6, 0.2 } },
+        .metal = mats.Metal.init(.{ 0.8, 0.6, 0.2 }, 0.3),
     };
 
     try world.add(.{
@@ -53,6 +55,14 @@ pub fn main(init: std.process.Init) !void {
             .{ -1.0, 0.0, -1.0 },
             0.5,
             &mat_left,
+        ),
+    });
+
+    try world.add(.{
+        .sphere = hittable.Sphere.init(
+            .{ -1.0, 0.0, -1.0 },
+            0.4,
+            &mat_bubble,
         ),
     });
 
