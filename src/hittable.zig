@@ -78,7 +78,7 @@ pub const Sphere = struct {
 
     pub fn hit(self: Sphere, r: *const Ray, ray_t: Interval) ?HitRecord {
         const oc = self.center - r.origin;
-        const a = vec3.lengthSquared(r.direction);
+        const a = r.direction_lensq;
         const h = vec3.dot(r.direction, oc);
         const c = vec3.lengthSquared(oc) - self.radius * self.radius;
 

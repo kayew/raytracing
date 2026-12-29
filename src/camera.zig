@@ -41,7 +41,7 @@ pub const Camera = struct {
     pub fn render(self: *const Camera, world: *const Hittable, out: *std.Io.Writer) !void {
         const state = self.initialize();
 
-        try out.print("P3\n{d} {d}\n255\n", .{
+        try out.print("P6\n{d} {d}\n255\n", .{
             self.image_width,
             state.image_height,
         });

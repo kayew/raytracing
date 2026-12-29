@@ -7,7 +7,7 @@ pub const Point3 = Vec3;
 pub const zero: Vec3 = @splat(0);
 
 pub fn div(v: Vec3, divisor: f64) Vec3 {
-    return v / @as(Vec3, @splat(divisor));
+    return scaled(v, 1.0 / divisor);
 }
 
 pub fn dot(a: Vec3, b: Vec3) f64 {
@@ -40,7 +40,7 @@ pub fn scaled(v: Vec3, factor: f64) Vec3 {
 }
 
 pub fn unitVector(v: Vec3) Vec3 {
-    return v / @as(Vec3, @splat(length(v)));
+    return div(v, length(v));
 }
 
 pub fn randomInUnitDisk() Vec3 {
@@ -68,7 +68,7 @@ pub fn randomUnitVector() Vec3 {
         const p = randomRange(-1, 1);
         const lensq = lengthSquared(p);
         if (1e-160 < lensq and lensq <= 1) {
-            return div(p, lensq);
+            return div(p, @sqrt(lensq));
         }
     }
 }

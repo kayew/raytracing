@@ -100,7 +100,7 @@ pub fn main(init: std.process.Init) !void {
     var cam: Camera = .{
         .aspect_ratio = 16.0 / 9.0,
         .image_width = 1200,
-        .samples_per_pixel = 500,
+        .samples_per_pixel = 100,
         .max_depth = 50,
 
         .vfov = 20,

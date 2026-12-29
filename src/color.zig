@@ -20,5 +20,5 @@ pub fn writeColor(stdout: *std.Io.Writer, color: Color) !void {
     const gbyte: u8 = @trunc(256 * intensity.clamp(g));
     const bbyte: u8 = @trunc(256 * intensity.clamp(b));
 
-    try stdout.print("{d} {d} {d}\n", .{ rbyte, gbyte, bbyte });
+    try stdout.writeAll(&.{ rbyte, gbyte, bbyte });
 }
