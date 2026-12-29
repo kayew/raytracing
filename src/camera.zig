@@ -125,7 +125,7 @@ pub const Camera = struct {
             return .{ 0, 0, 0 };
 
         if (world.hit(r, Interval.init(0.001, util.inf))) |rec| {
-            const direction = vec3.randomOnHemisphere(rec.normal);
+            const direction = rec.normal + vec3.randomUnitVector();
             return vec3.scaled(
                 rayColor(&Ray.init(rec.p, direction), depth - 1, world),
                 0.5,
