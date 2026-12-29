@@ -3,7 +3,7 @@ const vec3 = @import("vec3");
 const color = @import("color");
 const util = @import("util");
 
-const Color = @import("color").color;
+const Color = @import("color").Color;
 const Ray = @import("ray").Ray;
 const Hittable = @import("hittable").Hittable;
 const Interval = @import("interval").Interval;
@@ -15,6 +15,11 @@ pub const Camera = struct {
     samples_per_pixel: usize = 10,
     max_depth: usize = 10,
 
+    vfov: f64 = 90,
+    lookfrom: vec3.Point3 = .{ 0, 0, 0 },
+    lookat: vec3.Point3 = .{ 0, 0, -1 },
+    vup: vec3.Vec3 = .{ 0, 1, 0 },
+
     // Internal rendering state
     const RenderState = struct {
         image_height: usize,
@@ -23,6 +28,10 @@ pub const Camera = struct {
         pixel00_loc: vec3.Point3,
         pixel_delta_u: vec3.Vec3,
         pixel_delta_v: vec3.Vec3,
+
+        u: vec3.Vec3,
+        v: vec3.Vec3,
+        w: vec3.Vec3,
     };
 
     pub fn render(self: *const Camera, world: *const Hittable, out: *std.Io.Writer) !void {
@@ -66,16 +75,23 @@ pub const Camera = struct {
         )));
 
         const height: f64 = @floatFromInt(image_height);
-        const center: vec3.Point3 = @splat(0);
+        const center: vec3.Point3 = self.lookfrom;
 
         // Viewport dimensions
-        const focal_length: f64 = 1.0;
-        const viewport_height: f64 = 2.0;
+        const look_delta = self.lookfrom - self.lookat;
+        const focal_length: f64 = vec3.length(look_delta);
+        const theta = util.degreeToRad(self.vfov);
+        const h = @tan(theta / 2);
+        const viewport_height = 2 * h * focal_length;
         const viewport_width = viewport_height * (width / height);
 
+        const w = vec3.unitVector(look_delta);
+        const u = vec3.unitVector(vec3.cross(self.vup, w));
+        const v = vec3.cross(w, u);
+
         // Viewport edge vectors
-        const viewport_u: vec3.Vec3 = .{ viewport_width, 0, 0 };
-        const viewport_v: vec3.Vec3 = .{ 0, -viewport_height, 0 };
+        const viewport_u = vec3.scaled(u, viewport_width);
+        const viewport_v = vec3.scaled(-v, viewport_height);
 
         // Pixel delta vectors
         const pixel_delta_u = vec3.div(viewport_u, width);
@@ -83,7 +99,7 @@ pub const Camera = struct {
 
         // Upper-left viewport location
         const viewport_upper_left = center -
-            @as(vec3.Vec3, .{ 0, 0, focal_length }) -
+            vec3.scaled(w, focal_length) -
             vec3.div(viewport_u, 2) -
             vec3.div(viewport_v, 2);
 
@@ -97,6 +113,9 @@ pub const Camera = struct {
             .pixel00_loc = pixel00_loc,
             .pixel_delta_u = pixel_delta_u,
             .pixel_delta_v = pixel_delta_v,
+            .u = u,
+            .v = v,
+            .w = w,
         };
     }
 

@@ -29,7 +29,9 @@ pub fn main(init: std.process.Init) !void {
     const mat_left: Material = .{
         .dielectric = .{ .refraction_index = 1.50 },
     };
-    const mat_bubble: Material = .{ .dielectric = .{ .refraction_index = 1.0 / 1.5 } };
+    const mat_bubble: Material = .{
+        .dielectric = .{ .refraction_index = 1.0 / 1.5 },
+    };
     const mat_right: Material = .{
         .metal = mats.Metal.init(.{ 0.8, 0.6, 0.2 }, 0.3),
     };
@@ -81,6 +83,11 @@ pub fn main(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+
+        .vfov = 20,
+        .lookfrom = .{ -2, 2, 1 },
+        .lookat = .{ 0, 0, -1 },
+        .vup = .{ 0, 1, 0 },
     };
 
     // Output
