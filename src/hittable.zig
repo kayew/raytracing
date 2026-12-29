@@ -2,10 +2,12 @@ const std = @import("std");
 const vec3 = @import("vec3");
 const Ray = @import("ray").Ray;
 const Interval = @import("interval").Interval;
+const Material = @import("material").Material;
 
 pub const HitRecord = struct {
     p: vec3.Point3,
     normal: vec3.Vec3,
+    mat: *const Material,
     t: f64,
     front_face: bool,
 
@@ -64,6 +66,15 @@ pub const HittableList = struct {
 pub const Sphere = struct {
     center: vec3.Point3,
     radius: f64,
+    mat: *const Material,
+
+    pub fn init(center: vec3.Point3, radius: f64, mat: *const Material) Sphere {
+        return .{
+            .center = center,
+            .radius = @max(0.0, radius),
+            .mat = mat,
+        };
+    }
 
     pub fn hit(self: Sphere, r: *const Ray, ray_t: Interval) ?HitRecord {
         const oc = self.center - r.origin;
@@ -89,6 +100,7 @@ pub const Sphere = struct {
         var rec: HitRecord = .{
             .p = r.at(root),
             .t = root,
+            .mat = self.mat,
             .normal = undefined,
             .front_face = undefined,
         };

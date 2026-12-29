@@ -26,6 +26,11 @@ pub fn lengthSquared(v: Vec3) f64 {
     return dot(v, v);
 }
 
+pub fn nearZero(e: Vec3) bool {
+    const s = 1e-8;
+    return @abs(e[0]) < s and @abs(e[1]) < s and @abs(e[2]) < s;
+}
+
 pub fn length(v: Vec3) f64 {
     return @sqrt(lengthSquared(v));
 }
@@ -67,6 +72,10 @@ pub fn randomOnHemisphere(normal: Vec3) Vec3 {
     } else {
         return -on_unit_sphere;
     }
+}
+
+pub fn reflect(v: Vec3, n: Vec3) Vec3 {
+    return v - scaled(n, 2 * dot(v, n));
 }
 
 pub fn write(out: *std.Io.Writer, v: Vec3) !void {

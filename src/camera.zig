@@ -125,11 +125,10 @@ pub const Camera = struct {
             return .{ 0, 0, 0 };
 
         if (world.hit(r, Interval.init(0.001, util.inf))) |rec| {
-            const direction = rec.normal + vec3.randomUnitVector();
-            return vec3.scaled(
-                rayColor(&Ray.init(rec.p, direction), depth - 1, world),
-                0.5,
-            );
+            if (rec.mat.scatter(r, &rec)) |surface| {
+                return surface.attenuation * rayColor(&surface.scattered, depth - 1, world);
+            }
+            return .{ 0, 0, 0 };
         }
 
         const unit_direction = vec3.unitVector(r.direction);

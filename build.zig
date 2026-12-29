@@ -58,6 +58,20 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const material = b.createModule(.{
+        .root_source_file = b.path("src/material.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+            .{ .name = "hittable", .module = hittable },
+            .{ .name = "ray", .module = ray },
+            .{ .name = "color", .module = color },
+        },
+    });
+
+    hittable.addImport("material", material);
+
     const camera = b.createModule(.{
         .root_source_file = b.path("src/camera.zig"),
         .target = target,
@@ -85,6 +99,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "hittable", .module = hittable },
                 .{ .name = "interval", .module = interval },
                 .{ .name = "camera", .module = camera },
+                .{ .name = "material", .module = material },
             },
         }),
     });

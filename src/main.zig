@@ -8,6 +8,8 @@ const hittable = @import("hittable");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
 
+const Material = @import("material").Material;
+
 const Interval = @import("interval").Interval;
 
 const Camera = @import("camera").Camera;
@@ -17,20 +19,50 @@ pub fn main(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
+    const mat_ground: Material = .{
+        .lambertian = .{ .albedo = .{ 0.8, 0.8, 0.0 } },
+    };
+    const mat_center: Material = .{
+        .lambertian = .{ .albedo = .{ 0.1, 0.2, 0.5 } },
+    };
+    const mat_left: Material = .{
+        .metal = .{ .albedo = .{ 0.8, 0.8, 0.8 } },
+    };
+    const mat_right: Material = .{
+        .metal = .{ .albedo = .{ 0.8, 0.6, 0.2 } },
+    };
+
     try world.add(.{
-        .sphere = .{
-            .center = .{ 0, 0, -1 },
-            .radius = 0.5,
-        },
+        .sphere = hittable.Sphere.init(
+            .{ 0, -100.5, -1 },
+            100,
+            &mat_ground,
+        ),
     });
 
     try world.add(.{
-        .sphere = .{
-            .center = .{ 0, -100.5, -1 },
-            .radius = 100,
-        },
+        .sphere = hittable.Sphere.init(
+            .{ 0, 0, -1.2 },
+            0.5,
+            &mat_center,
+        ),
     });
 
+    try world.add(.{
+        .sphere = hittable.Sphere.init(
+            .{ -1.0, 0.0, -1.0 },
+            0.5,
+            &mat_left,
+        ),
+    });
+
+    try world.add(.{
+        .sphere = hittable.Sphere.init(
+            .{ 1.0, 0.0, -1.0 },
+            0.5,
+            &mat_right,
+        ),
+    });
     const scene: Hittable = .{ .list = &world };
 
     // Camera
