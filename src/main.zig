@@ -38,6 +38,7 @@ pub fn main(init: std.process.Init) !void {
         .aspect_ratio = 16.0 / 9.0,
         .image_width = 400,
         .samples_per_pixel = 100,
+        .max_depth = 50,
     };
 
     // Output

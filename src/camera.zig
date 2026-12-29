@@ -3,6 +3,7 @@ const vec3 = @import("vec3");
 const color = @import("color");
 const util = @import("util");
 
+const Color = @import("color").color;
 const Ray = @import("ray").Ray;
 const Hittable = @import("hittable").Hittable;
 const Interval = @import("interval").Interval;
@@ -12,6 +13,7 @@ pub const Camera = struct {
     aspect_ratio: f64 = 1.0,
     image_width: usize = 100,
     samples_per_pixel: usize = 10,
+    max_depth: usize = 10,
 
     // Internal rendering state
     const RenderState = struct {
@@ -41,7 +43,7 @@ pub const Camera = struct {
 
                 for (0..self.samples_per_pixel) |_| {
                     const r = getRay(&state, i, j);
-                    pixel_color += rayColor(&r, world);
+                    pixel_color += rayColor(&r, self.max_depth, world);
                 }
 
                 try color.writeColor(
@@ -118,11 +120,14 @@ pub const Camera = struct {
         return .{ util.randomDouble() - 0.5, util.randomDouble() - 0.5, 0 };
     }
 
-    fn rayColor(r: *const Ray, world: *const Hittable) color.Color {
+    fn rayColor(r: *const Ray, depth: usize, world: *const Hittable) color.Color {
+        if (depth <= 0)
+            return .{ 0, 0, 0 };
+
         if (world.hit(r, Interval.positive)) |rec| {
             const direction = vec3.randomOnHemisphere(rec.normal);
             return vec3.scaled(
-                rayColor(&Ray.init(rec.p, direction), world),
+                rayColor(&Ray.init(rec.p, direction), depth - 1, world),
                 0.5,
             );
         }
