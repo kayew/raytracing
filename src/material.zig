@@ -29,6 +29,10 @@ pub const Material = union(enum) {
 pub const Lambertian = struct {
     albedo: Color,
 
+    pub fn init(albedo: Color) Lambertian {
+        return .{ .albedo = albedo };
+    }
+
     pub fn scatter(
         self: Lambertian,
         _: *const Ray,
@@ -79,6 +83,10 @@ pub const Metal = struct {
 
 pub const Dielectric = struct {
     refraction_index: f64,
+
+    pub fn init(refraction_index: f64) Dielectric {
+        return .{ .refraction_index = refraction_index };
+    }
 
     pub fn scatter(
         self: Dielectric,

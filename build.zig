@@ -97,6 +97,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "vec3", .module = vec3 },
                 .{ .name = "color", .module = color },
                 .{ .name = "ray", .module = ray },
+                .{ .name = "util", .module = util },
                 .{ .name = "hittable", .module = hittable },
                 .{ .name = "interval", .module = interval },
                 .{ .name = "camera", .module = camera },
