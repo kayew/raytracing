@@ -16,7 +16,7 @@ const CheckerTexture = texture.CheckerTexture;
 const util = @import("util");
 const vec3 = @import("vec3");
 
-pub fn main(init: std.process.Init) !void {
+fn bouncing_spheres(init: std.process.Init) !void {
     // World
     var world = HittableList.init(init.gpa);
     defer world.deinit();
@@ -130,4 +130,54 @@ pub fn main(init: std.process.Init) !void {
     var writer = std.Io.File.stdout().writer(init.io, &buffer);
 
     try cam.render(&scene, &writer.interface);
+}
+
+fn checkered_spheres(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const checker = CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
+
+    const mat_ground: Material = .{
+        .lambertian = .init(.{
+            .checker_texture = &checker,
+        }),
+    };
+
+    try world.add(.{
+        .sphere = .init(.{ 0, -10, 0 }, 10, &mat_ground),
+    });
+    try world.add(.{
+        .sphere = .init(.{ 0, 10, 0 }, 10, &mat_ground),
+    });
+
+    const scene: Hittable = .{ .list = &world };
+
+    var cam: Camera = .{
+        .aspect_ratio = 16.0 / 9.0,
+        .image_width = 400,
+        .samples_per_pixel = 100,
+        .max_depth = 50,
+
+        .vfov = 20,
+        .lookfrom = .{ 13, 2, 3 },
+        .lookat = .{ 0, 0, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    try cam.render(&scene, &writer.interface);
+}
+
+pub fn main(init: std.process.Init) !void {
+    switch (2) {
+        1 => try bouncing_spheres(init),
+        2 => try checkered_spheres(init),
+        else => unreachable,
+    }
 }
