@@ -123,6 +123,9 @@ pub const NoiseTexture = struct {
         _: f64,
         p: vec3.Point3,
     ) Color {
-        return vec3.scaled(.{ 1, 1, 1 }, self.noise.turb(p, 7));
+        return vec3.scaled(
+            @splat(0.5),
+            1.0 + @sin(self.scale * p[2] + 10.0 * self.noise.turb(p, 7)),
+        );
     }
 };
