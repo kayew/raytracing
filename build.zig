@@ -115,6 +115,15 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const texture = b.createModule(.{
+        .root_source_file = b.path("src/texture.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "color", .module = color },
+        },
+    });
+
     const exe = b.addExecutable(.{
         .name = "raytracing",
         .root_module = b.createModule(.{
@@ -128,6 +137,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "util", .module = util },
                 .{ .name = "hittable", .module = hittable },
                 .{ .name = "interval", .module = interval },
+                .{ .name = "texture", .module = texture },
                 .{ .name = "camera", .module = camera },
                 .{ .name = "material", .module = material },
                 .{ .name = "bvh", .module = bvh },
