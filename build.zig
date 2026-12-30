@@ -127,6 +127,24 @@ pub fn build(b: *std.Build) void {
 
     material.addImport("texture", texture);
 
+    const image = b.createModule(.{
+        .root_source_file = b.path("src/image.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .imports = &.{
+            .{ .name = "color", .module = color },
+        },
+    });
+
+    image.addCSourceFile(.{
+        .file = b.path("external/stb_image.c"),
+        .flags = &.{},
+    });
+
+    image.addIncludePath(b.path("external"));
+    texture.addImport("image", image);
+
     const exe = b.addExecutable(.{
         .name = "raytracing",
         .root_module = b.createModule(.{
@@ -152,6 +170,7 @@ pub fn build(b: *std.Build) void {
 
     // Run
     const run_cmd = b.addRunArtifact(exe);
+    run_cmd.setCwd(b.path("."));
     run_cmd.addPassthruArgs();
 
     const run_step = b.step("run", "Run the application");

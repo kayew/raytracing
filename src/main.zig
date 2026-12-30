@@ -6,6 +6,7 @@ const color = @import("color");
 const hittable = @import("hittable");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
+const ImageTexture = @import("texture").ImageTexture;
 const Interval = @import("interval").Interval;
 const mats = @import("material");
 const Material = mats.Material;
@@ -174,10 +175,51 @@ fn checkered_spheres(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn earth(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    var earth_texture = try ImageTexture.init("images/earthmap.jpg");
+    defer earth_texture.deinit();
+
+    const mat_earth: Material = .{
+        .lambertian = .init(.{
+            .image_texture = &earth_texture,
+        }),
+    };
+
+    try world.add(.{
+        .sphere = .init(.{ 0, 0, 0 }, 2.0, &mat_earth),
+    });
+
+    const cam: Camera = .{
+        .aspect_ratio = 16.0 / 9.0,
+        .image_width = 400,
+        .samples_per_pixel = 100,
+        .max_depth = 50,
+
+        .vfov = 20,
+        .lookfrom = .{ 0, 0, 12 },
+        .lookat = .{ 0, 0, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    const scene: Hittable = .{ .list = &world };
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (2) {
+    switch (3) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
+        3 => try earth(init),
         else => unreachable,
     }
 }
