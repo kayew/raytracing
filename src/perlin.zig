@@ -63,6 +63,20 @@ pub const Perlin = struct {
         return perlinInterp(&c, frac);
     }
 
+    pub fn turb(self: *const Perlin, p: vec3.Point3, depth: usize) f64 {
+        var accum: f64 = 0.0;
+        var temp_p = p;
+        var weight: f64 = 1.0;
+
+        for (0..depth) |_| {
+            accum += weight * self.noise(temp_p);
+            weight *= 0.5;
+            temp_p = vec3.scaled(temp_p, 2.0);
+        }
+
+        return @abs(accum);
+    }
+
     fn perlinInterp(
         c: *const [2][2][2]vec3.Vec3,
         frac: vec3.Vec3,
