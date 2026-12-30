@@ -17,6 +17,10 @@ pub fn randomDouble() f64 {
     return prng.random().float(f64);
 }
 
+pub fn randomInt(min: usize, max: usize) usize {
+    return prng.random().intRangeAtMost(usize, min, max);
+}
+
 /// Returns a random real number scaled to the requested range.
 pub fn randomDoubleRange(min: f64, max: f64) f64 {
     return min + (max - min) * randomDouble();

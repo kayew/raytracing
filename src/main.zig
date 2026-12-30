@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const BVH_Node = @import("bvh").BVH_Node;
 const Camera = @import("camera").Camera;
 const color = @import("color");
 const hittable = @import("hittable");
@@ -94,7 +95,13 @@ pub fn main(init: std.process.Init) !void {
     const mat3: Material = .{ .metal = .init(.{ 0.7, 0.6, 0.5 }, 0.0) };
     try world.add(.{ .sphere = .init(.{ 4, 1, 0 }, 1.0, &mat3) });
 
-    const scene: Hittable = .{ .list = &world };
+    // const scene: Hittable = .{ .list = &world };
+    var bvh_arena = std.heap.ArenaAllocator.init(init.gpa);
+    defer bvh_arena.deinit();
+
+    const root = try BVH_Node.init(bvh_arena.allocator(), &world);
+
+    const scene: Hittable = .{ .bvh = root };
 
     // Camera
     var cam: Camera = .{

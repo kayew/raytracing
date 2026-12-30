@@ -1,5 +1,7 @@
 const std = @import("std");
 
+const AABB = @import("aabb").AABB;
+const BVH_Node = @import("bvh").BVH_Node;
 const Interval = @import("interval").Interval;
 const Material = @import("material").Material;
 const Ray = @import("ray").Ray;
@@ -21,10 +23,17 @@ pub const HitRecord = struct {
 pub const Hittable = union(enum) {
     sphere: Sphere,
     list: *const HittableList,
+    bvh: *const BVH_Node,
 
     pub fn hit(self: Hittable, r: *const Ray, ray_t: Interval) ?HitRecord {
         return switch (self) {
             inline else => |obj| obj.hit(r, ray_t),
+        };
+    }
+
+    pub fn boundingBox(self: Hittable) AABB {
+        return switch (self) {
+            inline else => |obj| obj.boundingBox(),
         };
     }
 };
@@ -32,6 +41,7 @@ pub const Hittable = union(enum) {
 pub const HittableList = struct {
     allocator: std.mem.Allocator,
     objects: std.ArrayList(Hittable) = .empty,
+    bbox: AABB = .empty,
 
     pub fn init(allocator: std.mem.Allocator) HittableList {
         return .{ .allocator = allocator };
@@ -43,10 +53,12 @@ pub const HittableList = struct {
 
     pub fn add(self: *HittableList, object: Hittable) !void {
         try self.objects.append(self.allocator, object);
+        self.bbox = AABB.merge(self.bbox, object.boundingBox());
     }
 
     pub fn clear(self: *HittableList) void {
         self.objects.clearRetainingCapacity();
+        self.bbox = .empty;
     }
 
     pub fn hit(self: *const HittableList, r: *const Ray, ray_t: Interval) ?HitRecord {
@@ -62,12 +74,17 @@ pub const HittableList = struct {
 
         return result;
     }
+
+    pub fn boundingBox(self: *const HittableList) AABB {
+        return self.bbox;
+    }
 };
 
 pub const Sphere = struct {
     center: Ray,
     radius: f64,
     mat: *const Material,
+    bbox: AABB,
 
     pub fn init(
         static_center: vec3.Point3,
@@ -83,10 +100,17 @@ pub const Sphere = struct {
         radius: f64,
         mat: *const Material,
     ) Sphere {
+        const clamped_radius = @max(0.0, radius);
+        const rvec: vec3.Vec3 = @splat(clamped_radius);
+
+        const box1 = AABB.initPoints(center1 - rvec, center1 + rvec);
+        const box2 = AABB.initPoints(center2 - rvec, center2 + rvec);
+
         return .{
             .center = Ray.init(center1, center2 - center1),
-            .radius = @max(0.0, radius),
+            .radius = clamped_radius,
             .mat = mat,
+            .bbox = AABB.merge(box1, box2),
         };
     }
 
@@ -128,5 +152,9 @@ pub const Sphere = struct {
         rec.setFaceNormal(r, outward_normal);
 
         return rec;
+    }
+
+    pub fn boundingBox(self: *const Sphere) AABB {
+        return self.bbox;
     }
 };

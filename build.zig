@@ -37,6 +37,17 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const aabb = b.createModule(.{
+        .root_source_file = b.path("src/aabb.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "vec3", .module = vec3 },
+            .{ .name = "ray", .module = ray },
+            .{ .name = "interval", .module = interval },
+        },
+    });
+
     const color = b.createModule(.{
         .root_source_file = b.path("src/color.zig"),
         .target = target,
@@ -54,9 +65,25 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "vec3", .module = vec3 },
             .{ .name = "ray", .module = ray },
+            .{ .name = "aabb", .module = aabb },
             .{ .name = "interval", .module = interval },
         },
     });
+
+    const bvh = b.createModule(.{
+        .root_source_file = b.path("src/bvh.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "aabb", .module = aabb },
+            .{ .name = "ray", .module = ray },
+            .{ .name = "util", .module = util },
+            .{ .name = "interval", .module = interval },
+            .{ .name = "hittable", .module = hittable },
+        },
+    });
+
+    hittable.addImport("bvh", bvh);
 
     const material = b.createModule(.{
         .root_source_file = b.path("src/material.zig"),
@@ -65,6 +92,7 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "vec3", .module = vec3 },
             .{ .name = "hittable", .module = hittable },
+            .{ .name = "aabb", .module = aabb },
             .{ .name = "ray", .module = ray },
             .{ .name = "color", .module = color },
             .{ .name = "util", .module = util },
@@ -102,6 +130,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "interval", .module = interval },
                 .{ .name = "camera", .module = camera },
                 .{ .name = "material", .module = material },
+                .{ .name = "bvh", .module = bvh },
             },
         }),
     });
