@@ -1,9 +1,10 @@
 const std = @import("std");
-const vec3 = @import("vec3");
-const util = @import("util");
+
+const Color = @import("color").Color;
 const HitRecord = @import("hittable").HitRecord;
 const Ray = @import("ray").Ray;
-const Color = @import("color").Color;
+const util = @import("util");
+const vec3 = @import("vec3");
 
 pub const ScatterRecord = struct {
     attenuation: Color,
@@ -35,7 +36,7 @@ pub const Lambertian = struct {
 
     pub fn scatter(
         self: Lambertian,
-        _: *const Ray,
+        r_in: *const Ray,
         rec: *const HitRecord,
     ) ?ScatterRecord {
         var scatter_direction = rec.normal + vec3.randomUnitVector();
@@ -45,7 +46,7 @@ pub const Lambertian = struct {
 
         return .{
             .attenuation = self.albedo,
-            .scattered = Ray.init(rec.p, scatter_direction),
+            .scattered = Ray.initTime(rec.p, scatter_direction, r_in.time),
         };
     }
 };
@@ -76,7 +77,7 @@ pub const Metal = struct {
 
         return .{
             .attenuation = self.albedo,
-            .scattered = Ray.init(rec.p, reflected),
+            .scattered = Ray.initTime(rec.p, reflected, r_in.time),
         };
     }
 };
@@ -107,7 +108,7 @@ pub const Dielectric = struct {
 
         return .{
             .attenuation = .{ 1.0, 1.0, 1.0 },
-            .scattered = Ray.init(rec.p, direction),
+            .scattered = Ray.initTime(rec.p, direction, r_in.time),
         };
     }
 

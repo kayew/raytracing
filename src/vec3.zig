@@ -1,4 +1,5 @@
 const std = @import("std");
+
 const util = @import("util");
 
 pub const Vec3 = @Vector(3, f64);

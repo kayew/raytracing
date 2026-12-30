@@ -1,20 +1,16 @@
 const std = @import("std");
-const vec3 = @import("vec3");
+
+const Camera = @import("camera").Camera;
 const color = @import("color");
-const util = @import("util");
-
-const Ray = @import("ray").Ray;
-
 const hittable = @import("hittable");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
-
+const Interval = @import("interval").Interval;
 const mats = @import("material");
 const Material = mats.Material;
-
-const Interval = @import("interval").Interval;
-
-const Camera = @import("camera").Camera;
+const Ray = @import("ray").Ray;
+const util = @import("util");
+const vec3 = @import("vec3");
 
 pub fn main(init: std.process.Init) !void {
     // World
@@ -50,7 +46,9 @@ pub fn main(init: std.process.Init) !void {
 
             if (vec3.length(center - exclusion_center) > 0.9) {
                 if (choose_mat < 0.8) {
+                    // diffuse
                     const albedo = vec3.random() * vec3.random();
+                    const center2 = center + @as(vec3.Vec3, .{ 0, util.randomDoubleRange(0, 0.5), 0 });
 
                     const mat_sphere = try mat_allocator.create(Material);
 
@@ -59,9 +57,10 @@ pub fn main(init: std.process.Init) !void {
                     };
 
                     try world.add(.{
-                        .sphere = .init(center, 0.2, mat_sphere),
+                        .sphere = .initMoving(center, center2, 0.2, mat_sphere),
                     });
                 } else if (choose_mat < 0.95) {
+                    // metal
                     const albedo = vec3.randomRange(0.5, 1);
                     const fuzz = util.randomDoubleRange(0, 0.5);
 
@@ -74,6 +73,7 @@ pub fn main(init: std.process.Init) !void {
                         .sphere = .init(center, 0.2, mat_sphere),
                     });
                 } else {
+                    // glass
                     const mat_sphere = try mat_allocator.create(Material);
                     mat_sphere.* = .{ .dielectric = .init(1.5) };
 
@@ -99,7 +99,7 @@ pub fn main(init: std.process.Init) !void {
     // Camera
     var cam: Camera = .{
         .aspect_ratio = 16.0 / 9.0,
-        .image_width = 1200,
+        .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
 

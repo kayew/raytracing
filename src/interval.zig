@@ -1,4 +1,5 @@
 const std = @import("std");
+
 const util = @import("util");
 
 pub const Interval = struct {

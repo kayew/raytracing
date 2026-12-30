@@ -1,12 +1,12 @@
 const std = @import("std");
-const vec3 = @import("vec3");
-const color = @import("color");
-const util = @import("util");
 
+const color = @import("color");
 const Color = @import("color").Color;
-const Ray = @import("ray").Ray;
 const Hittable = @import("hittable").Hittable;
 const Interval = @import("interval").Interval;
+const Ray = @import("ray").Ray;
+const util = @import("util");
+const vec3 = @import("vec3");
 
 pub const Camera = struct {
     // Camera configuration
@@ -140,8 +140,9 @@ pub const Camera = struct {
 
         const ray_origin = if (self.defocus_angle <= 0) state.center else defocusDiskSample(state);
         const ray_dir = pixel_sample - ray_origin;
+        const ray_time = util.randomDouble();
 
-        return Ray.init(ray_origin, ray_dir);
+        return Ray.initTime(ray_origin, ray_dir, ray_time);
     }
 
     fn sampleSquare() vec3.Vec3 {

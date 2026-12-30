@@ -1,8 +1,9 @@
 const std = @import("std");
-const vec3 = @import("vec3");
-const Ray = @import("ray").Ray;
+
 const Interval = @import("interval").Interval;
 const Material = @import("material").Material;
+const Ray = @import("ray").Ray;
+const vec3 = @import("vec3");
 
 pub const HitRecord = struct {
     p: vec3.Point3,
@@ -64,20 +65,38 @@ pub const HittableList = struct {
 };
 
 pub const Sphere = struct {
-    center: vec3.Point3,
+    center: Ray,
     radius: f64,
     mat: *const Material,
 
-    pub fn init(center: vec3.Point3, radius: f64, mat: *const Material) Sphere {
+    pub fn init(
+        static_center: vec3.Point3,
+        radius: f64,
+        mat: *const Material,
+    ) Sphere {
+        return initMoving(static_center, static_center, radius, mat);
+    }
+
+    pub fn initMoving(
+        center1: vec3.Point3,
+        center2: vec3.Point3,
+        radius: f64,
+        mat: *const Material,
+    ) Sphere {
         return .{
-            .center = center,
+            .center = Ray.init(center1, center2 - center1),
             .radius = @max(0.0, radius),
             .mat = mat,
         };
     }
 
-    pub fn hit(self: Sphere, r: *const Ray, ray_t: Interval) ?HitRecord {
-        const oc = self.center - r.origin;
+    pub fn hit(
+        self: Sphere,
+        r: *const Ray,
+        ray_t: Interval,
+    ) ?HitRecord {
+        const current_center = self.center.at(r.time);
+        const oc = current_center - r.origin;
         const a = r.direction_lensq;
         const h = vec3.dot(r.direction, oc);
         const c = vec3.lengthSquared(oc) - self.radius * self.radius;
@@ -105,7 +124,7 @@ pub const Sphere = struct {
             .front_face = undefined,
         };
 
-        const outward_normal = vec3.div(rec.p - self.center, self.radius);
+        const outward_normal = vec3.div(rec.p - current_center, self.radius);
         rec.setFaceNormal(r, outward_normal);
 
         return rec;
