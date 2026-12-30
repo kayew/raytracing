@@ -220,7 +220,7 @@ fn perlin_spheres(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    const pertext = NoiseTexture.init();
+    const pertext = NoiseTexture.init(4);
 
     const mat_ground: Material = .{
         .lambertian = .init(.{

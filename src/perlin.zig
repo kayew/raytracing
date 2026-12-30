@@ -7,12 +7,19 @@ pub const Perlin = struct {
     const point_count = 256;
 
     randfloat: [point_count]f64,
+
+    randvec: [point_count]vec3.Vec3,
     perm_x: [point_count]u8,
     perm_y: [point_count]u8,
     perm_z: [point_count]u8,
 
     pub fn init() Perlin {
         var randfloat: [point_count]f64 = undefined;
+        var randvec: [point_count]vec3.Vec3 = undefined;
+
+        for (&randvec) |*value| {
+            value.* = vec3.unitVector(vec3.randomRange(-1, 1));
+        }
 
         for (&randfloat) |*value| {
             value.* = util.randomDouble();
@@ -20,6 +27,7 @@ pub const Perlin = struct {
 
         return .{
             .randfloat = randfloat,
+            .randvec = randvec,
             .perm_x = generatePerm(),
             .perm_y = generatePerm(),
             .perm_z = generatePerm(),
@@ -30,16 +38,11 @@ pub const Perlin = struct {
         const floored = @floor(p);
         const frac = p - floored;
 
-        const smoothed = frac * frac *
-            (@as(vec3.Vec3, @splat(3.0)) - vec3.scaled(frac, 2.0));
-
-        const u, const v, const w = smoothed;
-
         const i: i64 = @trunc(floored[0]);
         const j: i64 = @trunc(floored[1]);
         const k: i64 = @trunc(floored[2]);
 
-        var c: [2][2][2]f64 = undefined;
+        var c: [2][2][2]vec3.Vec3 = undefined;
 
         inline for (0..2) |di| {
             inline for (0..2) |dj| {
@@ -48,7 +51,7 @@ pub const Perlin = struct {
                     const y: usize = @intCast((j + @as(i64, dj)) & 255);
                     const z: usize = @intCast((k + @as(i64, dk)) & 255);
 
-                    c[di][dj][dk] = self.randfloat[
+                    c[di][dj][dk] = self.randvec[
                         self.perm_x[x] ^
                             self.perm_y[y] ^
                             self.perm_z[z]
@@ -57,25 +60,35 @@ pub const Perlin = struct {
             }
         }
 
-        return trilinearInterp(&c, u, v, w);
+        return perlinInterp(&c, frac);
     }
 
-    fn trilinearInterp(
-        c: *const [2][2][2]f64,
-        u: f64,
-        v: f64,
-        w: f64,
+    fn perlinInterp(
+        c: *const [2][2][2]vec3.Vec3,
+        frac: vec3.Vec3,
     ) f64 {
+        const smoothed = frac * frac *
+            (@as(vec3.Vec3, @splat(3.0)) - vec3.scaled(frac, 2.0));
+
+        const uu, const vv, const ww = smoothed;
+
         var accum: f64 = 0.0;
 
         inline for (0..2) |i| {
             inline for (0..2) |j| {
                 inline for (0..2) |k| {
-                    const weight_u = if (i == 1) u else 1.0 - u;
-                    const weight_v = if (j == 1) v else 1.0 - v;
-                    const weight_w = if (k == 1) w else 1.0 - w;
+                    const displacement = frac - @as(vec3.Vec3, .{
+                        @floatFromInt(i),
+                        @floatFromInt(j),
+                        @floatFromInt(k),
+                    });
 
-                    accum += weight_u * weight_v * weight_w * c[i][j][k];
+                    const weight_u = if (i == 1) uu else 1.0 - uu;
+                    const weight_v = if (j == 1) vv else 1.0 - vv;
+                    const weight_w = if (k == 1) ww else 1.0 - ww;
+
+                    accum += weight_u * weight_v * weight_w *
+                        vec3.dot(c[i][j][k], displacement);
                 }
             }
         }

@@ -108,9 +108,13 @@ pub const ImageTexture = struct {
 
 pub const NoiseTexture = struct {
     noise: Perlin,
+    scale: f64,
 
-    pub fn init() NoiseTexture {
-        return .{ .noise = .init() };
+    pub fn init(scale: f64) NoiseTexture {
+        return .{
+            .noise = .init(),
+            .scale = scale,
+        };
     }
 
     pub fn value(
@@ -119,6 +123,7 @@ pub const NoiseTexture = struct {
         _: f64,
         p: vec3.Point3,
     ) Color {
-        return @splat(self.noise.noise(p));
+        return vec3.scaled(.{ 1, 1, 1 }, 1.0 + self.noise.noise(vec3.scaled(p, self.scale))) *
+            @as(vec3.Vec3, @splat(0.5));
     }
 };
