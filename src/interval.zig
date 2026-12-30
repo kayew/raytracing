@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const util = @import("util");
+const util = @import("util.zig");
 
 pub const Interval = struct {
     min: f64 = util.inf,

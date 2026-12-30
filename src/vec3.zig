@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const util = @import("util");
+const util = @import("util.zig");
 
 pub const Vec3 = @Vector(3, f64);
 pub const Point3 = Vec3;

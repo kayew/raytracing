@@ -1,12 +1,12 @@
 const std = @import("std");
 
-const color = @import("color");
-const Color = @import("color").Color;
-const Hittable = @import("hittable").Hittable;
-const Interval = @import("interval").Interval;
-const Ray = @import("ray").Ray;
-const util = @import("util");
-const vec3 = @import("vec3");
+const color = @import("color.zig");
+const Color = color.Color;
+const Hittable = @import("hittable.zig").Hittable;
+const Interval = @import("interval.zig").Interval;
+const Ray = @import("ray.zig").Ray;
+const util = @import("util.zig");
+const vec3 = @import("vec3.zig");
 
 pub const Camera = struct {
     // Camera configuration

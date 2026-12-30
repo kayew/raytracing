@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const Color = @import("color").Color;
+const Color = @import("color.zig").Color;
 
 extern fn stbi_loadf(
     filename: [*:0]const u8,

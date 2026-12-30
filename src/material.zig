@@ -1,13 +1,13 @@
 const std = @import("std");
 
-const Color = @import("color").Color;
-const HitRecord = @import("hittable").HitRecord;
-const Ray = @import("ray").Ray;
-const texture = @import("texture");
+const Color = @import("color.zig").Color;
+const HitRecord = @import("hittable.zig").HitRecord;
+const Ray = @import("ray.zig").Ray;
+const texture = @import("texture.zig");
 const Texture = texture.Texture;
 const SolidColor = texture.SolidColor;
-const util = @import("util");
-const vec3 = @import("vec3");
+const util = @import("util.zig");
+const vec3 = @import("vec3.zig");
 
 pub const ScatterRecord = struct {
     attenuation: Color,

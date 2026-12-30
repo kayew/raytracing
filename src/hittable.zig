@@ -1,11 +1,11 @@
 const std = @import("std");
 
-const AABB = @import("aabb").AABB;
-const BVH_Node = @import("bvh").BVH_Node;
-const Interval = @import("interval").Interval;
-const Material = @import("material").Material;
-const Ray = @import("ray").Ray;
-const vec3 = @import("vec3");
+const AABB = @import("aabb.zig").AABB;
+const BVH_Node = @import("bvh.zig").BVH_Node;
+const Interval = @import("interval.zig").Interval;
+const Material = @import("material.zig").Material;
+const Ray = @import("ray.zig").Ray;
+const vec3 = @import("vec3.zig");
 
 pub const HitRecord = struct {
     p: vec3.Point3,

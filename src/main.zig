@@ -1,21 +1,21 @@
 const std = @import("std");
 
-const BVH_Node = @import("bvh").BVH_Node;
-const Camera = @import("camera").Camera;
-const color = @import("color");
-const hittable = @import("hittable");
+const BVH_Node = @import("bvh.zig").BVH_Node;
+const Camera = @import("camera.zig").Camera;
+const color = @import("color.zig");
+const hittable = @import("hittable.zig");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
-const ImageTexture = @import("texture").ImageTexture;
-const Interval = @import("interval").Interval;
-const mats = @import("material");
+const Interval = @import("interval.zig").Interval;
+const mats = @import("material.zig");
 const Material = mats.Material;
-const Ray = @import("ray").Ray;
-const texture = @import("texture");
+const Ray = @import("ray.zig").Ray;
+const texture = @import("texture.zig");
 const Texture = texture.Texture;
 const CheckerTexture = texture.CheckerTexture;
-const util = @import("util");
-const vec3 = @import("vec3");
+const ImageTexture = texture.ImageTexture;
+const util = @import("util.zig");
+const vec3 = @import("vec3.zig");
 
 fn bouncing_spheres(init: std.process.Init) !void {
     // World

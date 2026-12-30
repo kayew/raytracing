@@ -1,7 +1,7 @@
 const std = @import("std");
 
-const Interval = @import("interval").Interval;
-const Vec3 = @import("vec3").Vec3;
+const Interval = @import("interval.zig").Interval;
+const Vec3 = @import("vec3.zig").Vec3;
 pub const Color = Vec3;
 
 fn linearToGamma(linear_component: f64) f64 {

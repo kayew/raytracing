@@ -1,8 +1,8 @@
 const std = @import("std");
 
-const Interval = @import("interval").Interval;
-const Ray = @import("ray").Ray;
-const vec3 = @import("vec3");
+const Interval = @import("interval.zig").Interval;
+const Ray = @import("ray.zig").Ray;
+const vec3 = @import("vec3.zig");
 
 pub const AABB = struct {
     x: Interval = .empty,

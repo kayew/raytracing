@@ -1,13 +1,13 @@
 const std = @import("std");
 
-const AABB = @import("aabb").AABB;
-const hittable = @import("hittable");
+const AABB = @import("aabb.zig").AABB;
+const hittable = @import("hittable.zig");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
 const HitRecord = hittable.HitRecord;
-const Interval = @import("interval").Interval;
-const Ray = @import("ray").Ray;
-const util = @import("util");
+const Interval = @import("interval.zig").Interval;
+const Ray = @import("ray.zig").Ray;
+const util = @import("util.zig");
 
 pub const BVH_Node = struct {
     left: Hittable,

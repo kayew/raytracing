@@ -1,8 +1,8 @@
 const std = @import("std");
 
-const Color = @import("color").Color;
-const Image = @import("image").Image;
-const vec3 = @import("vec3");
+const Color = @import("color.zig").Color;
+const Image = @import("image.zig").Image;
+const vec3 = @import("vec3.zig");
 
 pub const Texture = union(enum) {
     solid_color: SolidColor,
