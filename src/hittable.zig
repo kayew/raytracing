@@ -12,8 +12,8 @@ pub const HitRecord = struct {
     normal: vec3.Vec3,
     mat: *const Material,
     t: f64,
-    u: f64,
-    v: f64,
+    u: f64 = 0.0,
+    v: f64 = 0.0,
     front_face: bool,
 
     pub fn setFaceNormal(self: *HitRecord, r: *const Ray, outward_norm: vec3.Vec3) void {

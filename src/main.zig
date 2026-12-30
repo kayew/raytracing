@@ -10,6 +10,9 @@ const Interval = @import("interval").Interval;
 const mats = @import("material");
 const Material = mats.Material;
 const Ray = @import("ray").Ray;
+const texture = @import("texture");
+const Texture = texture.Texture;
+const CheckerTexture = texture.CheckerTexture;
 const util = @import("util");
 const vec3 = @import("vec3");
 
@@ -18,9 +21,14 @@ pub fn main(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
+    const checker = CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
+
     const mat_ground: Material = .{
-        .lambertian = .{ .albedo = @splat(0.5) },
+        .lambertian = .init(.{
+            .checker_texture = &checker,
+        }),
     };
+
     try world.add(.{
         .sphere = .init(.{ 0, -1000, 0 }, 1000, &mat_ground),
     });
@@ -53,9 +61,7 @@ pub fn main(init: std.process.Init) !void {
 
                     const mat_sphere = try mat_allocator.create(Material);
 
-                    mat_sphere.* = .{
-                        .lambertian = .{ .albedo = albedo },
-                    };
+                    mat_sphere.* = .{ .lambertian = .initColor(albedo) };
 
                     try world.add(.{
                         .sphere = .initMoving(center, center2, 0.2, mat_sphere),
@@ -89,7 +95,7 @@ pub fn main(init: std.process.Init) !void {
     const mat1: Material = .{ .dielectric = .init(1.5) };
     try world.add(.{ .sphere = .init(.{ 0, 1, 0 }, 1.0, &mat1) });
 
-    const mat2: Material = .{ .lambertian = .init(.{ 0.4, 0.2, 0.1 }) };
+    const mat2: Material = .{ .lambertian = .initColor(.{ 0.4, 0.2, 0.1 }) };
     try world.add(.{ .sphere = .init(.{ -4, 1, 0 }, 1.0, &mat2) });
 
     const mat3: Material = .{ .metal = .init(.{ 0.7, 0.6, 0.5 }, 0.0) };

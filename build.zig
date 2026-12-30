@@ -121,8 +121,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{ .name = "color", .module = color },
+            .{ .name = "vec3", .module = vec3 },
         },
     });
+
+    material.addImport("texture", texture);
 
     const exe = b.addExecutable(.{
         .name = "raytracing",

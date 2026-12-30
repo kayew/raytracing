@@ -3,6 +3,9 @@ const std = @import("std");
 const Color = @import("color").Color;
 const HitRecord = @import("hittable").HitRecord;
 const Ray = @import("ray").Ray;
+const texture = @import("texture");
+const Texture = texture.Texture;
+const SolidColor = texture.SolidColor;
 const util = @import("util");
 const vec3 = @import("vec3");
 
@@ -28,10 +31,16 @@ pub const Material = union(enum) {
 };
 
 pub const Lambertian = struct {
-    albedo: Color,
+    tex: Texture,
 
-    pub fn init(albedo: Color) Lambertian {
-        return .{ .albedo = albedo };
+    pub fn init(tex: Texture) Lambertian {
+        return .{ .tex = tex };
+    }
+
+    pub fn initColor(albedo: Color) Lambertian {
+        return init(.{
+            .solid_color = SolidColor.init(albedo),
+        });
     }
 
     pub fn scatter(
@@ -45,7 +54,7 @@ pub const Lambertian = struct {
             scatter_direction = rec.normal;
 
         return .{
-            .attenuation = self.albedo,
+            .attenuation = self.tex.value(rec.u, rec.v, rec.p),
             .scattered = Ray.initTime(rec.p, scatter_direction, r_in.time),
         };
     }
