@@ -116,6 +116,16 @@ pub const Sphere = struct {
         };
     }
 
+    fn getSphereUV(p: vec3.Point3) struct { u: f64, v: f64 } {
+        const theta = std.math.acos(-p[1]);
+        const phi = std.math.atan2(-p[2], p[0]) + std.math.pi;
+
+        return .{
+            .u = phi / (2.0 * std.math.pi),
+            .v = theta / std.math.pi,
+        };
+    }
+
     pub fn hit(
         self: Sphere,
         r: *const Ray,
@@ -142,15 +152,20 @@ pub const Sphere = struct {
                 return null;
         }
 
+        const p = r.at(root);
+        const outward_normal = vec3.div(p - current_center, self.radius);
+        const uv = getSphereUV(outward_normal);
+
         var rec: HitRecord = .{
-            .p = r.at(root),
+            .p = p,
             .t = root,
             .mat = self.mat,
+            .u = uv.u,
+            .v = uv.v,
             .normal = undefined,
             .front_face = undefined,
         };
 
-        const outward_normal = vec3.div(rec.p - current_center, self.radius);
         rec.setFaceNormal(r, outward_normal);
 
         return rec;
