@@ -28,7 +28,12 @@ pub const Perlin = struct {
 
     pub fn noise(self: *const Perlin, p: vec3.Point3) f64 {
         const floored = @floor(p);
-        const u, const v, const w = p - floored;
+        const frac = p - floored;
+
+        const smoothed = frac * frac *
+            (@as(vec3.Vec3, @splat(3.0)) - vec3.scaled(frac, 2.0));
+
+        const u, const v, const w = smoothed;
 
         const i: i64 = @trunc(floored[0]);
         const j: i64 = @trunc(floored[1]);
