@@ -2,12 +2,14 @@ const std = @import("std");
 
 const Color = @import("color.zig").Color;
 const Image = @import("image.zig").Image;
+const Perlin = @import("perlin.zig").Perlin;
 const vec3 = @import("vec3.zig");
 
 pub const Texture = union(enum) {
     solid_color: SolidColor,
     checker_texture: *const CheckerTexture,
     image_texture: *const ImageTexture,
+    noise_texture: *const NoiseTexture,
 
     pub fn value(
         self: Texture,
@@ -101,5 +103,22 @@ pub const ImageTexture = struct {
         const j: usize = @trunc(clamped_v * height);
 
         return self.image.pixelData(i, j);
+    }
+};
+
+pub const NoiseTexture = struct {
+    noise: Perlin,
+
+    pub fn init() NoiseTexture {
+        return .{ .noise = .init() };
+    }
+
+    pub fn value(
+        self: *const NoiseTexture,
+        _: f64,
+        _: f64,
+        p: vec3.Point3,
+    ) Color {
+        return @splat(self.noise.noise(p));
     }
 };

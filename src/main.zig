@@ -14,6 +14,7 @@ const texture = @import("texture.zig");
 const Texture = texture.Texture;
 const CheckerTexture = texture.CheckerTexture;
 const ImageTexture = texture.ImageTexture;
+const NoiseTexture = texture.NoiseTexture;
 const util = @import("util.zig");
 const vec3 = @import("vec3.zig");
 
@@ -215,11 +216,55 @@ fn earth(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn perlin_spheres(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const pertext = NoiseTexture.init();
+
+    const mat_ground: Material = .{
+        .lambertian = .init(.{
+            .noise_texture = &pertext,
+        }),
+    };
+
+    try world.add(.{
+        .sphere = .init(.{ 0, -1000, 0 }, 1000, &mat_ground),
+    });
+
+    try world.add(.{
+        .sphere = .init(.{ 0, 2, 0 }, 2, &mat_ground),
+    });
+
+    const cam: Camera = .{
+        .aspect_ratio = 16.0 / 9.0,
+        .image_width = 400,
+        .samples_per_pixel = 100,
+        .max_depth = 50,
+
+        .vfov = 20,
+        .lookfrom = .{ 13, 2, 3 },
+        .lookat = .{ 0, 0, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    const scene: Hittable = .{ .list = &world };
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (3) {
+    switch (4) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),
+        4 => try perlin_spheres(init),
         else => unreachable,
     }
 }
