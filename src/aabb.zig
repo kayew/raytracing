@@ -17,7 +17,33 @@ pub const AABB = struct {
     );
 
     pub fn init(x: Interval, y: Interval, z: Interval) AABB {
-        return .{ .x = x, .y = y, .z = z };
+        var bbox: AABB = .{
+            .x = x,
+            .y = y,
+            .z = z,
+        };
+
+        bbox.padToMinimums();
+        return bbox;
+    }
+
+    pub fn initPoints(a: vec3.Point3, b: vec3.Point3) AABB {
+        const min = @min(a, b);
+        const max = @max(a, b);
+
+        return init(
+            .init(min[0], max[0]),
+            .init(min[1], max[1]),
+            .init(min[2], max[2]),
+        );
+    }
+
+    fn padToMinimums(self: *AABB) void {
+        const delta = 0.0001;
+
+        if (self.x.size() < delta) self.x = self.x.expand(delta);
+        if (self.y.size() < delta) self.y = self.y.expand(delta);
+        if (self.z.size() < delta) self.z = self.z.expand(delta);
     }
 
     pub fn merge(box0: AABB, box1: AABB) AABB {
@@ -26,14 +52,6 @@ pub const AABB = struct {
             Interval.enclose(box0.y, box1.y),
             Interval.enclose(box0.z, box1.z),
         );
-    }
-
-    pub fn initPoints(a: vec3.Point3, b: vec3.Point3) AABB {
-        return .{
-            .x = if (a[0] <= b[0]) Interval.init(a[0], b[0]) else Interval.init(b[0], a[0]),
-            .y = if (a[1] <= b[1]) Interval.init(a[1], b[1]) else Interval.init(b[1], a[1]),
-            .z = if (a[2] <= b[2]) Interval.init(a[2], b[2]) else Interval.init(b[2], a[2]),
-        };
     }
 
     pub fn axisInterval(self: *const AABB, n: usize) Interval {

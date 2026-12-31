@@ -24,6 +24,7 @@ pub const HitRecord = struct {
 
 pub const Hittable = union(enum) {
     sphere: Sphere,
+    quad: Quad,
     list: *const HittableList,
     bvh: *const BVH_Node,
 
@@ -173,5 +174,43 @@ pub const Sphere = struct {
 
     pub fn boundingBox(self: *const Sphere) AABB {
         return self.bbox;
+    }
+};
+
+pub const Quad = struct {
+    Q: vec3.Point3,
+    u: vec3.Vec3,
+    v: vec3.Vec3,
+    mat: *const Material,
+    bbox: AABB,
+
+    pub fn init(
+        q: vec3.Point3,
+        u: vec3.Vec3,
+        v: vec3.Vec3,
+        mat: *const Material,
+    ) Quad {
+        const bbox_diagonal1 = AABB.initPoints(q, q + u + v);
+        const bbox_diagonal2 = AABB.initPoints(q + u, q + v);
+
+        return .{
+            .q = q,
+            .u = u,
+            .v = v,
+            .mat = mat,
+            .bbox = AABB.merge(bbox_diagonal1, bbox_diagonal2),
+        };
+    }
+
+    pub fn boundingBox(self: *const Quad) AABB {
+        return self.bbox;
+    }
+
+    pub fn hit(self: *const Quad, r: *const Ray, ray_t: Interval) ?HitRecord {
+        _ = self;
+        _ = r;
+        _ = ray_t;
+
+        return null; // TODO: Implement intersection
     }
 };
