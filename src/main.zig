@@ -259,12 +259,66 @@ fn perlin_spheres(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn quads(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const left_red: Material = .{ .lambertian = .initColor(.{ 1.0, 0.2, 0.2 }) };
+    const back_green: Material = .{ .lambertian = .initColor(.{ 0.2, 1.0, 0.2 }) };
+    const right_blue: Material = .{ .lambertian = .initColor(.{ 0.2, 0.2, 1.0 }) };
+    const upper_orange: Material = .{ .lambertian = .initColor(.{ 1.0, 0.5, 0.0 }) };
+    const lower_teal: Material = .{ .lambertian = .initColor(.{ 0.2, 0.8, 0.8 }) };
+
+    try world.add(.{
+        .quad = .init(.{ -3, -2, 5 }, .{ 0, 0, -4 }, .{ 0, 4, 0 }, &left_red),
+    });
+
+    try world.add(.{
+        .quad = .init(.{ -2, -2, 0 }, .{ 4, 0, 0 }, .{ 0, 4, 0 }, &back_green),
+    });
+
+    try world.add(.{
+        .quad = .init(.{ 3, -2, 1 }, .{ 0, 0, 4 }, .{ 0, 4, 0 }, &right_blue),
+    });
+
+    try world.add(.{
+        .quad = .init(.{ -2, 3, 1 }, .{ 4, 0, 0 }, .{ 0, 0, 4 }, &upper_orange),
+    });
+
+    try world.add(.{
+        .quad = .init(.{ -2, -3, 5 }, .{ 4, 0, 0 }, .{ 0, 0, -4 }, &lower_teal),
+    });
+
+    const cam: Camera = .{
+        .aspect_ratio = 1.0,
+        .image_width = 400,
+        .samples_per_pixel = 100,
+        .max_depth = 50,
+
+        .vfov = 80,
+        .lookfrom = .{ 0, 0, 9 },
+        .lookat = .{ 0, 0, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    const scene: Hittable = .{ .list = &world };
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (4) {
+    switch (5) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),
         4 => try perlin_spheres(init),
+        5 => try quads(init),
         else => unreachable,
     }
 }

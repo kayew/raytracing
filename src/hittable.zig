@@ -178,9 +178,12 @@ pub const Sphere = struct {
 };
 
 pub const Quad = struct {
-    Q: vec3.Point3,
+    q: vec3.Point3,
     u: vec3.Vec3,
     v: vec3.Vec3,
+    w: vec3.Vec3,
+    normal: vec3.Vec3,
+    d: f64,
     mat: *const Material,
     bbox: AABB,
 
@@ -193,10 +196,16 @@ pub const Quad = struct {
         const bbox_diagonal1 = AABB.initPoints(q, q + u + v);
         const bbox_diagonal2 = AABB.initPoints(q + u, q + v);
 
+        const n = vec3.cross(u, v);
+        const normal = vec3.unitVector(n);
+
         return .{
             .q = q,
             .u = u,
             .v = v,
+            .w = vec3.div(n, vec3.dot(n, n)),
+            .normal = normal,
+            .d = vec3.dot(normal, q),
             .mat = mat,
             .bbox = AABB.merge(bbox_diagonal1, bbox_diagonal2),
         };
@@ -206,11 +215,40 @@ pub const Quad = struct {
         return self.bbox;
     }
 
-    pub fn hit(self: *const Quad, r: *const Ray, ray_t: Interval) ?HitRecord {
-        _ = self;
-        _ = r;
-        _ = ray_t;
+    fn isInterior(a: f64, b: f64) bool {
+        const unit_interval: Interval = .init(0, 1);
 
-        return null; // TODO: Implement intersection
+        return unit_interval.contains(a) and unit_interval.contains(b);
+    }
+
+    pub fn hit(self: *const Quad, r: *const Ray, ray_t: Interval) ?HitRecord {
+        const denom = vec3.dot(self.normal, r.direction);
+
+        if (@abs(denom) < 1e-8) return null;
+
+        const t = (self.d - vec3.dot(self.normal, r.origin)) / denom;
+
+        if (!ray_t.contains(t)) return null;
+
+        const intersection = r.at(t);
+        const planar_hitpt_vector = intersection - self.q;
+
+        const alpha = vec3.dot(self.w, vec3.cross(planar_hitpt_vector, self.v));
+        const beta = vec3.dot(self.w, vec3.cross(self.u, planar_hitpt_vector));
+
+        if (!isInterior(alpha, beta)) return null;
+
+        var rec: HitRecord = .{
+            .t = t,
+            .p = intersection,
+            .mat = self.mat,
+            .u = alpha,
+            .v = beta,
+            .normal = undefined,
+            .front_face = undefined,
+        };
+        rec.setFaceNormal(r, self.normal);
+
+        return rec;
     }
 };
