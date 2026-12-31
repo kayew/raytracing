@@ -2,9 +2,11 @@ const std = @import("std");
 
 const AABB = @import("aabb.zig").AABB;
 const BVH_Node = @import("bvh.zig").BVH_Node;
+const Color = @import("color.zig").Color;
 const Interval = @import("interval.zig").Interval;
 const Material = @import("material.zig").Material;
 const Ray = @import("ray.zig").Ray;
+const Texture = @import("texture.zig").Texture;
 const util = @import("util.zig");
 const vec3 = @import("vec3.zig");
 
@@ -28,6 +30,7 @@ pub const Hittable = union(enum) {
     planar: Planar,
     translate: Translate,
     rotate_y: RotateY,
+    constant_medium: *const ConstantMedium,
     list: *const HittableList,
     bvh: *const BVH_Node,
 
@@ -255,6 +258,57 @@ pub const RotateY = struct {
             v[1],
             -self.sin_theta * v[0] + self.cos_theta * v[2],
         };
+    }
+};
+
+pub const ConstantMedium = struct {
+    boundary: *const Hittable,
+    neg_inv_density: f64,
+    phase_funct: Material,
+
+    pub fn init(boundary: *const Hittable, density: f64, tex: Texture) ConstantMedium {
+        return .{
+            .boundary = boundary,
+            .neg_inv_density = -1.0 / density,
+            .phase_funct = .{ .isotropic = .init(tex) },
+        };
+    }
+
+    pub fn initColor(boundary: *const Hittable, density: f64, albedo: Color) ConstantMedium {
+        return init(boundary, density, .{
+            .solid_color = .init(albedo),
+        });
+    }
+
+    pub fn hit(self: *const ConstantMedium, r: *const Ray, ray_t: Interval) ?HitRecord {
+        const rec1 = self.boundary.hit(r, Interval.universe) orelse return null;
+
+        const rec2 = self.boundary.hit(r, Interval.init(rec1.t + 0.0001, util.inf)) orelse return null;
+
+        const t_enter: f64 = @max(rec1.t, ray_t.min, 0.0);
+        const t_exit: f64 = @min(rec2.t, ray_t.max);
+
+        if (t_enter >= t_exit) return null;
+
+        const ray_length = @sqrt(r.direction_lensq);
+        const dir_inside_boundary = (t_exit - t_enter) * ray_length;
+        const hit_dist = self.neg_inv_density * @log(util.randomDouble());
+
+        if (hit_dist > dir_inside_boundary) return null;
+
+        const t = t_enter + hit_dist / ray_length;
+
+        return .{
+            .t = t,
+            .p = r.at(t),
+            .normal = .{ 1, 0, 0 },
+            .front_face = true,
+            .mat = &self.phase_funct,
+        };
+    }
+
+    pub fn boundingBox(self: *const ConstantMedium) AABB {
+        return self.boundary.boundingBox();
     }
 };
 

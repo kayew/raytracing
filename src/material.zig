@@ -19,6 +19,7 @@ pub const Material = union(enum) {
     metal: Metal,
     dielectric: Dielectric,
     diffuse_light: DiffuseLight,
+    isotropic: Isotropic,
 
     pub fn scatter(
         self: Material,
@@ -157,5 +158,30 @@ pub const DiffuseLight = struct {
 
     pub fn emitted(self: DiffuseLight, u: f64, v: f64, p: vec3.Point3) Color {
         return self.tex.value(u, v, p);
+    }
+};
+
+pub const Isotropic = struct {
+    tex: Texture,
+
+    pub fn init(tex: Texture) Isotropic {
+        return .{ .tex = tex };
+    }
+
+    pub fn initColor(albedo: Color) Isotropic {
+        return init(.{
+            .solid_color = .init(albedo),
+        });
+    }
+
+    pub fn scatter(self: Isotropic, r_in: *const Ray, rec: *const HitRecord) ?ScatterRecord {
+        return .{
+            .attenuation = self.tex.value(rec.u, rec.v, rec.p),
+            .scattered = Ray.initTime(
+                rec.p,
+                vec3.randomUnitVector(),
+                r_in.time,
+            ),
+        };
     }
 };

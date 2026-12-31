@@ -6,6 +6,7 @@ const color = @import("color.zig");
 const hittable = @import("hittable.zig");
 const Hittable = hittable.Hittable;
 const HittableList = hittable.HittableList;
+const ConstantMedium = hittable.ConstantMedium;
 const Interval = @import("interval.zig").Interval;
 const mats = @import("material.zig");
 const Material = mats.Material;
@@ -468,8 +469,103 @@ fn cornell_box(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn cornell_smoke(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const red: Material = .{ .lambertian = .initColor(.{ 0.65, 0.05, 0.05 }) };
+    const white: Material = .{ .lambertian = .initColor(@splat(0.73)) };
+    const green: Material = .{ .lambertian = .initColor(.{ 0.12, 0.45, 0.15 }) };
+    const light: Material = .{ .diffuse_light = .initColor(@splat(7)) };
+
+    // Green wall
+    try world.add(.{
+        .planar = .init(.quad, .{ 555, 0, 0 }, .{ 0, 555, 0 }, .{ 0, 0, 555 }, &green),
+    });
+
+    // Red wall
+    try world.add(.{
+        .planar = .init(.quad, @splat(0), .{ 0, 555, 0 }, .{ 0, 0, 555 }, &red),
+    });
+
+    // Ceiling light
+    try world.add(.{
+        .planar = .init(.quad, .{ 113, 554, 127 }, .{ 330, 0, 0 }, .{ 0, 0, 305 }, &light),
+    });
+
+    // Floor
+    try world.add(.{
+        .planar = .init(.quad, .{ 0, 555, 0 }, .{ 555, 0, 0 }, .{ 0, 0, 555 }, &white),
+    });
+
+    // Ceiling
+    try world.add(.{
+        .planar = .init(.quad, @splat(0), .{ 555, 0, 0 }, .{ 0, 0, 555 }, &white),
+    });
+
+    // Back wall
+    try world.add(.{
+        .planar = .init(.quad, .{ 0, 0, 555 }, .{ 555, 0, 0 }, .{ 0, 555, 0 }, &white),
+    });
+
+    // Tall box
+    var box1 = try HittableList.box(
+        init.gpa,
+        .{ 0, 0, 0 },
+        .{ 165, 330, 165 },
+        &white,
+    );
+    defer box1.deinit();
+
+    const box1_obj: Hittable = .{ .list = &box1 };
+    const box1_rot: Hittable = .{ .rotate_y = .init(&box1_obj, 15) };
+    const box1_trans: Hittable = .{ .translate = .init(&box1_rot, .{ 265, 0, 295 }) };
+
+    // Short box
+    var box2 = try HittableList.box(
+        init.gpa,
+        .{ 0, 0, 0 },
+        .{ 165, 165, 165 },
+        &white,
+    );
+    defer box2.deinit();
+
+    const box2_obj: Hittable = .{ .list = &box2 };
+    const box2_rot: Hittable = .{ .rotate_y = .init(&box2_obj, -18) };
+    const box2_trans: Hittable = .{ .translate = .init(&box2_rot, .{ 130, 0, 65 }) };
+
+    const black_smoke = ConstantMedium.initColor(&box1_trans, 0.01, @splat(0));
+    const white_smoke = ConstantMedium.initColor(&box2_trans, 0.01, @splat(1));
+
+    try world.add(.{ .constant_medium = &black_smoke });
+    try world.add(.{ .constant_medium = &white_smoke });
+
+    const scene: Hittable = .{ .list = &world };
+
+    const cam: Camera = .{
+        .aspect_ratio = 1.0,
+        .image_width = 600,
+        .samples_per_pixel = 200,
+        .max_depth = 50,
+        .background = @splat(0),
+
+        .vfov = 40,
+        .lookfrom = .{ 278, 278, -800 },
+        .lookat = .{ 278, 278, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (7) {
+    switch (8) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),
@@ -477,6 +573,7 @@ pub fn main(init: std.process.Init) !void {
         5 => try quads(init),
         6 => try simple_light(init),
         7 => try cornell_box(init),
+        8 => try cornell_smoke(init),
         else => unreachable,
     }
 }
