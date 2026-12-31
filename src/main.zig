@@ -270,23 +270,23 @@ fn quads(init: std.process.Init) !void {
     const lower_teal: Material = .{ .lambertian = .initColor(.{ 0.2, 0.8, 0.8 }) };
 
     try world.add(.{
-        .quad = .init(.{ -3, -2, 5 }, .{ 0, 0, -4 }, .{ 0, 4, 0 }, &left_red),
+        .planar = .init(.quad, .{ -3, -2, 5 }, .{ 0, 0, -4 }, .{ 0, 4, 0 }, &left_red),
     });
 
     try world.add(.{
-        .quad = .init(.{ -2, -2, 0 }, .{ 4, 0, 0 }, .{ 0, 4, 0 }, &back_green),
+        .planar = .init(.quad, .{ -2, -2, 0 }, .{ 4, 0, 0 }, .{ 0, 4, 0 }, &back_green),
     });
 
     try world.add(.{
-        .quad = .init(.{ 3, -2, 1 }, .{ 0, 0, 4 }, .{ 0, 4, 0 }, &right_blue),
+        .planar = .init(.quad, .{ 3, -2, 1 }, .{ 0, 0, 4 }, .{ 0, 4, 0 }, &right_blue),
     });
 
     try world.add(.{
-        .quad = .init(.{ -2, 3, 1 }, .{ 4, 0, 0 }, .{ 0, 0, 4 }, &upper_orange),
+        .planar = .init(.quad, .{ -2, 3, 1 }, .{ 4, 0, 0 }, .{ 0, 0, 4 }, &upper_orange),
     });
 
     try world.add(.{
-        .quad = .init(.{ -2, -3, 5 }, .{ 4, 0, 0 }, .{ 0, 0, -4 }, &lower_teal),
+        .planar = .init(.quad, .{ -2, -3, 5 }, .{ 4, 0, 0 }, .{ 0, 0, -4 }, &lower_teal),
     });
 
     const cam: Camera = .{

@@ -24,7 +24,7 @@ pub const HitRecord = struct {
 
 pub const Hittable = union(enum) {
     sphere: Sphere,
-    quad: Quad,
+    planar: Planar,
     list: *const HittableList,
     bvh: *const BVH_Node,
 
@@ -177,7 +177,13 @@ pub const Sphere = struct {
     }
 };
 
-pub const Quad = struct {
+pub const Planar = struct {
+    pub const Shape = enum {
+        quad,
+        triangle,
+    };
+
+    shape: Shape,
     q: vec3.Point3,
     u: vec3.Vec3,
     v: vec3.Vec3,
@@ -188,40 +194,66 @@ pub const Quad = struct {
     bbox: AABB,
 
     pub fn init(
+        shape: Shape,
         q: vec3.Point3,
         u: vec3.Vec3,
         v: vec3.Vec3,
         mat: *const Material,
-    ) Quad {
-        const bbox_diagonal1 = AABB.initPoints(q, q + u + v);
-        const bbox_diagonal2 = AABB.initPoints(q + u, q + v);
-
+    ) Planar {
         const n = vec3.cross(u, v);
         const normal = vec3.unitVector(n);
 
         return .{
+            .shape = shape,
             .q = q,
             .u = u,
             .v = v,
-            .w = vec3.div(n, vec3.dot(n, n)),
+            .w = vec3.div(n, vec3.lengthSquared(n)),
             .normal = normal,
             .d = vec3.dot(normal, q),
             .mat = mat,
-            .bbox = AABB.merge(bbox_diagonal1, bbox_diagonal2),
+            .bbox = computeBoundingBox(shape, q, u, v),
         };
     }
 
-    pub fn boundingBox(self: *const Quad) AABB {
+    pub fn initPoints(
+        shape: Shape,
+        a: vec3.Point3,
+        b: vec3.Point3,
+        c: vec3.Point3,
+        mat: *const Material,
+    ) Planar {
+        return init(shape, a, b - a, c - a, mat);
+    }
+
+    fn computeBoundingBox(
+        shape: Shape,
+        q: vec3.Point3,
+        u: vec3.Vec3,
+        v: vec3.Vec3,
+    ) AABB {
+        return switch (shape) {
+            .quad => AABB.merge(
+                AABB.initPoints(q, q + u + v),
+                AABB.initPoints(q + u, q + v),
+            ),
+
+            .triangle => AABB.initPoints(
+                @min(q, q + u, q + v),
+                @max(q, q + u, q + v),
+            ),
+        };
+    }
+
+    pub fn boundingBox(self: *const Planar) AABB {
         return self.bbox;
     }
 
-    fn isInterior(a: f64, b: f64) bool {
-        const unit_interval: Interval = .init(0, 1);
-
-        return unit_interval.contains(a) and unit_interval.contains(b);
-    }
-
-    pub fn hit(self: *const Quad, r: *const Ray, ray_t: Interval) ?HitRecord {
+    pub fn hit(
+        self: *const Planar,
+        r: *const Ray,
+        ray_t: Interval,
+    ) ?HitRecord {
         const denom = vec3.dot(self.normal, r.direction);
 
         if (@abs(denom) < 1e-8) return null;
@@ -236,7 +268,7 @@ pub const Quad = struct {
         const alpha = vec3.dot(self.w, vec3.cross(planar_hitpt_vector, self.v));
         const beta = vec3.dot(self.w, vec3.cross(self.u, planar_hitpt_vector));
 
-        if (!isInterior(alpha, beta)) return null;
+        if (!self.isInterior(alpha, beta)) return null;
 
         var rec: HitRecord = .{
             .t = t,
@@ -247,8 +279,18 @@ pub const Quad = struct {
             .normal = undefined,
             .front_face = undefined,
         };
+
         rec.setFaceNormal(r, self.normal);
 
         return rec;
+    }
+
+    fn isInterior(self: *const Planar, a: f64, b: f64) bool {
+        const unit: Interval = .init(0, 1);
+
+        return switch (self.shape) {
+            .quad => unit.contains(a) and unit.contains(b),
+            .triangle => a >= 0 and b >= 0 and a + b <= 1,
+        };
     }
 };
