@@ -412,6 +412,29 @@ fn cornell_box(init: std.process.Init) !void {
         .planar = .init(.quad, .{ 0, 0, 555 }, .{ 555, 0, 0 }, .{ 0, 555, 0 }, &white),
     });
 
+    // Short box
+    var box1 = try HittableList.box(
+        init.gpa,
+        .{ 130, 0, 65 },
+        .{ 295, 165, 230 },
+        &white,
+    );
+    defer box1.deinit();
+
+    // Tall box
+    var box2 = try HittableList.box(
+        init.gpa,
+        .{ 265, 0, 295 },
+        .{ 430, 330, 460 },
+        &white,
+    );
+    defer box2.deinit();
+
+    try world.add(.{ .list = &box1 });
+    try world.add(.{ .list = &box2 });
+
+    const scene: Hittable = .{ .list = &world };
+
     const cam: Camera = .{
         .aspect_ratio = 1.0,
         .image_width = 600,
@@ -430,8 +453,6 @@ fn cornell_box(init: std.process.Init) !void {
     // Output
     var buffer: [4096]u8 = undefined;
     var writer = std.Io.File.stdout().writer(init.io, &buffer);
-
-    const scene: Hittable = .{ .list = &world };
 
     try cam.render(&scene, &writer.interface);
 }

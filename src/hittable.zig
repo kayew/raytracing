@@ -64,6 +64,59 @@ pub const HittableList = struct {
         self.bbox = .empty;
     }
 
+    pub fn box(
+        allocator: std.mem.Allocator,
+        a: vec3.Point3,
+        b: vec3.Point3,
+        mat: *const Material,
+    ) !HittableList {
+        var sides = HittableList.init(allocator);
+        errdefer sides.deinit();
+
+        try sides.objects.ensureTotalCapacity(allocator, 6);
+
+        const min = @min(a, b);
+        const max = @max(a, b);
+
+        const size = max - min;
+
+        const dx: vec3.Vec3 = .{ size[0], 0, 0 };
+        const dy: vec3.Vec3 = .{ 0, size[1], 0 };
+        const dz: vec3.Vec3 = .{ 0, 0, size[2] };
+
+        // Front
+        try sides.add(.{
+            .planar = .init(.quad, .{ min[0], min[1], max[2] }, dx, dy, mat),
+        });
+
+        // Right
+        try sides.add(.{
+            .planar = .init(.quad, .{ max[0], min[1], max[2] }, -dz, dy, mat),
+        });
+
+        // Back
+        try sides.add(.{
+            .planar = .init(.quad, .{ max[0], min[1], min[2] }, -dx, dy, mat),
+        });
+
+        // Left
+        try sides.add(.{
+            .planar = .init(.quad, min, dz, dy, mat),
+        });
+
+        // Top
+        try sides.add(.{
+            .planar = .init(.quad, .{ min[0], max[1], max[2] }, dx, -dz, mat),
+        });
+
+        // Bottom
+        try sides.add(.{
+            .planar = .init(.quad, min, dx, dz, mat),
+        });
+
+        return sides;
+    }
+
     pub fn hit(self: *const HittableList, r: *const Ray, ray_t: Interval) ?HitRecord {
         var closest = ray_t;
         var result: ?HitRecord = null;
