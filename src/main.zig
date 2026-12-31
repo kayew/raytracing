@@ -117,6 +117,7 @@ fn bouncing_spheres(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+        .background = .{ 0.70, 0.80, 1.00 },
 
         .vfov = 20,
         .lookfrom = .{ 13, 2, 3 },
@@ -160,6 +161,7 @@ fn checkered_spheres(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+        .background = .{ 0.70, 0.80, 1.00 },
 
         .vfov = 20,
         .lookfrom = .{ 13, 2, 3 },
@@ -198,6 +200,7 @@ fn earth(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+        .background = .{ 0.70, 0.80, 1.00 },
 
         .vfov = 20,
         .lookfrom = .{ 0, 0, 12 },
@@ -241,6 +244,7 @@ fn perlin_spheres(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+        .background = .{ 0.70, 0.80, 1.00 },
 
         .vfov = 20,
         .lookfrom = .{ 13, 2, 3 },
@@ -294,6 +298,7 @@ fn quads(init: std.process.Init) !void {
         .image_width = 400,
         .samples_per_pixel = 100,
         .max_depth = 50,
+        .background = .{ 0.70, 0.80, 1.00 },
 
         .vfov = 80,
         .lookfrom = .{ 0, 0, 9 },
@@ -312,13 +317,70 @@ fn quads(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn simple_light(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const pertext = NoiseTexture.init(4);
+
+    const mat_ground: Material = .{
+        .lambertian = .init(.{
+            .noise_texture = &pertext,
+        }),
+    };
+
+    try world.add(.{
+        .sphere = .init(.{ 0, -1000, 0 }, 1000, &mat_ground),
+    });
+
+    try world.add(.{
+        .sphere = .init(.{ 0, 2, 0 }, 2, &mat_ground),
+    });
+
+    const difflight: Material = .{
+        .diffuse_light = .initColor(@splat(4)),
+    };
+
+    try world.add(.{
+        .sphere = .init(.{ 0, 7, 0 }, 2, &difflight),
+    });
+
+    try world.add(.{
+        .planar = .init(.quad, .{ 3, 1, -2 }, .{ 2, 0, 0 }, .{ 0, 2, 0 }, &difflight),
+    });
+
+    const cam: Camera = .{
+        .aspect_ratio = 16.0 / 9.0,
+        .image_width = 400,
+        .samples_per_pixel = 100,
+        .max_depth = 50,
+        .background = @splat(0),
+
+        .vfov = 20,
+        .lookfrom = .{ 26, 3, 6 },
+        .lookat = .{ 0, 2, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    const scene: Hittable = .{ .list = &world };
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (5) {
+    switch (6) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),
         4 => try perlin_spheres(init),
         5 => try quads(init),
+        6 => try simple_light(init),
         else => unreachable,
     }
 }

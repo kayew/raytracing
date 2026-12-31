@@ -14,6 +14,7 @@ pub const Camera = struct {
     image_width: usize = 100,
     samples_per_pixel: usize = 10,
     max_depth: usize = 10,
+    background: Color,
 
     vfov: f64 = 90,
     lookfrom: vec3.Point3 = .{ 0, 0, 0 },
@@ -56,7 +57,7 @@ pub const Camera = struct {
 
                 for (0..self.samples_per_pixel) |_| {
                     const r = getRay(self, &state, i, j);
-                    pixel_color += rayColor(&r, self.max_depth, world);
+                    pixel_color += self.rayColor(&r, self.max_depth, world);
                 }
 
                 try color.writeColor(
@@ -156,21 +157,19 @@ pub const Camera = struct {
             vec3.scaled(state.defocus_disk_v, p[1]);
     }
 
-    fn rayColor(r: *const Ray, depth: usize, world: *const Hittable) color.Color {
-        if (depth <= 0)
-            return .{ 0, 0, 0 };
+    fn rayColor(self: *const Camera, r: *const Ray, depth: usize, world: *const Hittable) Color {
+        // If we've exceeded the ray bounce limit, no more light is gathered.
+        if (depth == 0) return @splat(0);
 
-        if (world.hit(r, Interval.init(0.001, util.inf))) |rec| {
-            if (rec.mat.scatter(r, &rec)) |surface| {
-                return surface.attenuation * rayColor(&surface.scattered, depth - 1, world);
-            }
-            return .{ 0, 0, 0 };
-        }
+        // If the ray hits nothing, return the background color.
+        const rec = world.hit(r, Interval.init(0.001, util.inf)) orelse return self.background;
 
-        const unit_direction = vec3.unitVector(r.direction);
-        const a = 0.5 * (unit_direction[1] + 1.0);
+        const color_from_emission = rec.mat.emitted(rec.u, rec.v, rec.p);
 
-        return vec3.scaled(.{ 1.0, 1.0, 1.0 }, 1.0 - a) +
-            vec3.scaled(.{ 0.5, 0.7, 1.0 }, a);
+        const surface = rec.mat.scatter(r, &rec) orelse return color_from_emission;
+
+        const scatter = surface.attenuation * self.rayColor(&surface.scattered, depth - 1, world);
+
+        return color_from_emission + scatter;
     }
 };

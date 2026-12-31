@@ -18,6 +18,7 @@ pub const Material = union(enum) {
     lambertian: Lambertian,
     metal: Metal,
     dielectric: Dielectric,
+    diffuse_light: DiffuseLight,
 
     pub fn scatter(
         self: Material,
@@ -25,7 +26,20 @@ pub const Material = union(enum) {
         rec: *const HitRecord,
     ) ?ScatterRecord {
         return switch (self) {
+            .diffuse_light => null,
             inline else => |mat| mat.scatter(ray, rec),
+        };
+    }
+
+    pub fn emitted(
+        self: Material,
+        u: f64,
+        v: f64,
+        p: vec3.Point3,
+    ) Color {
+        return switch (self) {
+            .diffuse_light => |mat| mat.emitted(u, v, p),
+            inline else => @as(Color, @splat(0)),
         };
     }
 };
@@ -39,7 +53,7 @@ pub const Lambertian = struct {
 
     pub fn initColor(albedo: Color) Lambertian {
         return init(.{
-            .solid_color = SolidColor.init(albedo),
+            .solid_color = .init(albedo),
         });
     }
 
@@ -55,7 +69,7 @@ pub const Lambertian = struct {
 
         return .{
             .attenuation = self.tex.value(rec.u, rec.v, rec.p),
-            .scattered = Ray.initTime(rec.p, scatter_direction, r_in.time),
+            .scattered = .initTime(rec.p, scatter_direction, r_in.time),
         };
     }
 };
@@ -86,7 +100,7 @@ pub const Metal = struct {
 
         return .{
             .attenuation = self.albedo,
-            .scattered = Ray.initTime(rec.p, reflected, r_in.time),
+            .scattered = .initTime(rec.p, reflected, r_in.time),
         };
     }
 };
@@ -117,7 +131,7 @@ pub const Dielectric = struct {
 
         return .{
             .attenuation = .{ 1.0, 1.0, 1.0 },
-            .scattered = Ray.initTime(rec.p, direction, r_in.time),
+            .scattered = .initTime(rec.p, direction, r_in.time),
         };
     }
 
@@ -125,5 +139,23 @@ pub const Dielectric = struct {
         var r0 = (1 - ri) / (1 + ri);
         r0 *= r0;
         return r0 + (1 - r0) * std.math.pow(f64, (1 - cosine), 5);
+    }
+};
+
+pub const DiffuseLight = struct {
+    tex: Texture,
+
+    pub fn init(tex: Texture) DiffuseLight {
+        return .{ .tex = tex };
+    }
+
+    pub fn initColor(albedo: Color) DiffuseLight {
+        return init(.{
+            .solid_color = .init(albedo),
+        });
+    }
+
+    pub fn emitted(self: DiffuseLight, u: f64, v: f64, p: vec3.Point3) Color {
+        return self.tex.value(u, v, p);
     }
 };
