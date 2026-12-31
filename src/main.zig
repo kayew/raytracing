@@ -412,34 +412,36 @@ fn cornell_box(init: std.process.Init) !void {
         .planar = .init(.quad, .{ 0, 0, 555 }, .{ 555, 0, 0 }, .{ 0, 555, 0 }, &white),
     });
 
-    // Short box
-    var box1 = try HittableList.box(
-        init.gpa,
-        .{ 0, 0, 0 },
-        .{ 165, 165, 165 },
-        &white,
-    );
-    defer box1.deinit();
-
-    const short_box: Hittable = .{ .list = &box1 };
-
-    try world.add(.{
-        .translate = .init(&short_box, .{ 130, 0, 65 }),
-    });
-
     // Tall box
-    var box2 = try HittableList.box(
+    var box1 = try HittableList.box(
         init.gpa,
         .{ 0, 0, 0 },
         .{ 165, 330, 165 },
         &white,
     );
-    defer box2.deinit();
+    defer box1.deinit();
 
-    const tall_box: Hittable = .{ .list = &box2 };
+    const box1_obj: Hittable = .{ .list = &box1 };
+    const box1_rot: Hittable = .{ .rotate_y = .init(&box1_obj, 15) };
 
     try world.add(.{
-        .translate = .init(&tall_box, .{ 265, 0, 295 }),
+        .translate = .init(&box1_rot, .{ 265, 0, 295 }),
+    });
+
+    // Short box
+    var box2 = try HittableList.box(
+        init.gpa,
+        .{ 0, 0, 0 },
+        .{ 165, 165, 165 },
+        &white,
+    );
+    defer box2.deinit();
+
+    const box2_obj: Hittable = .{ .list = &box2 };
+    const box2_rot: Hittable = .{ .rotate_y = .init(&box2_obj, -18) };
+
+    try world.add(.{
+        .translate = .init(&box2_rot, .{ 130, 0, 65 }),
     });
 
     const scene: Hittable = .{ .list = &world };

@@ -5,6 +5,7 @@ const BVH_Node = @import("bvh.zig").BVH_Node;
 const Interval = @import("interval.zig").Interval;
 const Material = @import("material.zig").Material;
 const Ray = @import("ray.zig").Ray;
+const util = @import("util.zig");
 const vec3 = @import("vec3.zig");
 
 pub const HitRecord = struct {
@@ -26,6 +27,7 @@ pub const Hittable = union(enum) {
     sphere: Sphere,
     planar: Planar,
     translate: Translate,
+    rotate_y: RotateY,
     list: *const HittableList,
     bvh: *const BVH_Node,
 
@@ -150,11 +152,7 @@ pub const Translate = struct {
         };
     }
 
-    pub fn hit(
-        self: *const Translate,
-        r: *const Ray,
-        ray_t: Interval,
-    ) ?HitRecord {
+    pub fn hit(self: *const Translate, r: *const Ray, ray_t: Interval) ?HitRecord {
         // Move the ray backwards by the offset.
         const offset_ray = Ray.initTime(
             r.origin - self.offset,
@@ -173,6 +171,90 @@ pub const Translate = struct {
 
     pub fn boundingBox(self: *const Translate) AABB {
         return self.bbox;
+    }
+};
+
+pub const RotateY = struct {
+    object: *const Hittable,
+    sin_theta: f64,
+    cos_theta: f64,
+    bbox: AABB,
+
+    pub fn init(object: *const Hittable, angle: f64) RotateY {
+        const radians = util.degreeToRad(angle);
+
+        var rotation: RotateY = .{
+            .object = object,
+            .sin_theta = @sin(radians),
+            .cos_theta = @cos(radians),
+            .bbox = object.boundingBox(),
+        };
+
+        rotation.bbox = rotation.computeBoundingBox();
+
+        return rotation;
+    }
+
+    fn computeBoundingBox(self: *const RotateY) AABB {
+        const bbox = self.object.boundingBox();
+
+        var min: vec3.Point3 = @splat(util.inf);
+        var max: vec3.Point3 = @splat(-util.inf);
+
+        // Rotate all eight corners of the original bounding box.
+        inline for (0..2) |i| {
+            inline for (0..2) |j| {
+                inline for (0..2) |k| {
+                    const corner: vec3.Point3 = .{
+                        if (i == 0) bbox.x.min else bbox.x.max,
+                        if (j == 0) bbox.y.min else bbox.y.max,
+                        if (k == 0) bbox.z.min else bbox.z.max,
+                    };
+
+                    const rotated = self.toWorldSpace(corner);
+
+                    min = @min(min, rotated);
+                    max = @max(max, rotated);
+                }
+            }
+        }
+
+        return AABB.initPoints(min, max);
+    }
+
+    pub fn boundingBox(self: *const RotateY) AABB {
+        return self.bbox;
+    }
+
+    pub fn hit(self: *const RotateY, r: *const Ray, ray_t: Interval) ?HitRecord {
+        const rotated_ray = Ray.initTime(
+            self.toObjectSpace(r.origin),
+            self.toObjectSpace(r.direction),
+            r.time,
+        );
+
+        var rec = self.object.hit(&rotated_ray, ray_t) orelse return null;
+
+        rec.p = self.toWorldSpace(rec.p);
+        rec.normal = self.toWorldSpace(rec.normal);
+
+        return rec;
+    }
+
+    fn toObjectSpace(self: *const RotateY, v: vec3.Vec3) vec3.Vec3 {
+        return .{
+            self.cos_theta * v[0] - self.sin_theta * v[2],
+            v[1],
+            self.sin_theta * v[0] + self.cos_theta * v[2],
+        };
+    }
+
+    fn toWorldSpace(self: *const RotateY, v: vec3.Vec3) vec3.Vec3 {
+        return .{
+            self.cos_theta * v[0] + self.sin_theta * v[2],
+            v[1],
+            -self.sin_theta * v[0] + self.cos_theta * v[2],
+        };
     }
 };
 
