@@ -27,6 +27,14 @@ pub const AABB = struct {
         return bbox;
     }
 
+    fn padToMinimums(self: *AABB) void {
+        const delta = 0.0001;
+
+        if (self.x.size() < delta) self.x = self.x.expand(delta);
+        if (self.y.size() < delta) self.y = self.y.expand(delta);
+        if (self.z.size() < delta) self.z = self.z.expand(delta);
+    }
+
     pub fn initPoints(a: vec3.Point3, b: vec3.Point3) AABB {
         const min = @min(a, b);
         const max = @max(a, b);
@@ -38,12 +46,12 @@ pub const AABB = struct {
         );
     }
 
-    fn padToMinimums(self: *AABB) void {
-        const delta = 0.0001;
-
-        if (self.x.size() < delta) self.x = self.x.expand(delta);
-        if (self.y.size() < delta) self.y = self.y.expand(delta);
-        if (self.z.size() < delta) self.z = self.z.expand(delta);
+    pub fn translated(self: AABB, offset: vec3.Vec3) AABB {
+        return .{
+            .x = self.x.translated(offset[0]),
+            .y = self.y.translated(offset[1]),
+            .z = self.z.translated(offset[2]),
+        };
     }
 
     pub fn merge(box0: AABB, box1: AABB) AABB {

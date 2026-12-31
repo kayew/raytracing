@@ -29,6 +29,13 @@ pub const Interval = struct {
         );
     }
 
+    pub fn translated(self: Interval, displacement: f64) Interval {
+        return .{
+            .min = self.min + displacement,
+            .max = self.max + displacement,
+        };
+    }
+
     pub fn size(self: Interval) f64 {
         return self.max - self.min;
     }

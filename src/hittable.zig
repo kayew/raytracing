@@ -25,6 +25,7 @@ pub const HitRecord = struct {
 pub const Hittable = union(enum) {
     sphere: Sphere,
     planar: Planar,
+    translate: Translate,
     list: *const HittableList,
     bvh: *const BVH_Node,
 
@@ -132,6 +133,45 @@ pub const HittableList = struct {
     }
 
     pub fn boundingBox(self: *const HittableList) AABB {
+        return self.bbox;
+    }
+};
+
+pub const Translate = struct {
+    object: *const Hittable,
+    offset: vec3.Vec3,
+    bbox: AABB,
+
+    pub fn init(object: *const Hittable, offset: vec3.Vec3) Translate {
+        return .{
+            .object = object,
+            .offset = offset,
+            .bbox = object.boundingBox().translated(offset),
+        };
+    }
+
+    pub fn hit(
+        self: *const Translate,
+        r: *const Ray,
+        ray_t: Interval,
+    ) ?HitRecord {
+        // Move the ray backwards by the offset.
+        const offset_ray = Ray.initTime(
+            r.origin - self.offset,
+            r.direction,
+            r.time,
+        );
+
+        // Determine whether an intersection exists.
+        var rec = self.object.hit(&offset_ray, ray_t) orelse return null;
+
+        // Move the intersection point forwards by the offset.
+        rec.p += self.offset;
+
+        return rec;
+    }
+
+    pub fn boundingBox(self: *const Translate) AABB {
         return self.bbox;
     }
 };

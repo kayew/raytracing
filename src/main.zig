@@ -415,23 +415,32 @@ fn cornell_box(init: std.process.Init) !void {
     // Short box
     var box1 = try HittableList.box(
         init.gpa,
-        .{ 130, 0, 65 },
-        .{ 295, 165, 230 },
+        .{ 0, 0, 0 },
+        .{ 165, 165, 165 },
         &white,
     );
     defer box1.deinit();
 
+    const short_box: Hittable = .{ .list = &box1 };
+
+    try world.add(.{
+        .translate = .init(&short_box, .{ 130, 0, 65 }),
+    });
+
     // Tall box
     var box2 = try HittableList.box(
         init.gpa,
-        .{ 265, 0, 295 },
-        .{ 430, 330, 460 },
+        .{ 0, 0, 0 },
+        .{ 165, 330, 165 },
         &white,
     );
     defer box2.deinit();
 
-    try world.add(.{ .list = &box1 });
-    try world.add(.{ .list = &box2 });
+    const tall_box: Hittable = .{ .list = &box2 };
+
+    try world.add(.{
+        .translate = .init(&tall_box, .{ 265, 0, 295 }),
+    });
 
     const scene: Hittable = .{ .list = &world };
 
