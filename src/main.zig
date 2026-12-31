@@ -373,14 +373,78 @@ fn simple_light(init: std.process.Init) !void {
     try cam.render(&scene, &writer.interface);
 }
 
+fn cornell_box(init: std.process.Init) !void {
+    var world = HittableList.init(init.gpa);
+    defer world.deinit();
+
+    const red: Material = .{ .lambertian = .initColor(.{ 0.65, 0.05, 0.05 }) };
+    const white: Material = .{ .lambertian = .initColor(@splat(0.73)) };
+    const green: Material = .{ .lambertian = .initColor(.{ 0.12, 0.45, 0.15 }) };
+    const light: Material = .{ .diffuse_light = .initColor(@splat(15)) };
+
+    // Green wall
+    try world.add(.{
+        .planar = .init(.quad, .{ 555, 0, 0 }, .{ 0, 555, 0 }, .{ 0, 0, 555 }, &green),
+    });
+
+    // Red wall
+    try world.add(.{
+        .planar = .init(.quad, .{ 0, 0, 0 }, .{ 0, 555, 0 }, .{ 0, 0, 555 }, &red),
+    });
+
+    // Ceiling light
+    try world.add(.{
+        .planar = .init(.quad, .{ 343, 554, 332 }, .{ -130, 0, 0 }, .{ 0, 0, -105 }, &light),
+    });
+
+    // Floor
+    try world.add(.{
+        .planar = .init(.quad, .{ 0, 0, 0 }, .{ 555, 0, 0 }, .{ 0, 0, 555 }, &white),
+    });
+
+    // Ceiling
+    try world.add(.{
+        .planar = .init(.quad, .{ 555, 555, 555 }, .{ -555, 0, 0 }, .{ 0, 0, -555 }, &white),
+    });
+
+    // Back wall
+    try world.add(.{
+        .planar = .init(.quad, .{ 0, 0, 555 }, .{ 555, 0, 0 }, .{ 0, 555, 0 }, &white),
+    });
+
+    const cam: Camera = .{
+        .aspect_ratio = 1.0,
+        .image_width = 600,
+        .samples_per_pixel = 200,
+        .max_depth = 50,
+        .background = @splat(0),
+
+        .vfov = 40,
+        .lookfrom = .{ 278, 278, -800 },
+        .lookat = .{ 278, 278, 0 },
+        .vup = .{ 0, 1, 0 },
+
+        .defocus_angle = 0.0,
+    };
+
+    // Output
+    var buffer: [4096]u8 = undefined;
+    var writer = std.Io.File.stdout().writer(init.io, &buffer);
+
+    const scene: Hittable = .{ .list = &world };
+
+    try cam.render(&scene, &writer.interface);
+}
+
 pub fn main(init: std.process.Init) !void {
-    switch (6) {
+    switch (7) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),
         4 => try perlin_spheres(init),
         5 => try quads(init),
         6 => try simple_light(init),
+        7 => try cornell_box(init),
         else => unreachable,
     }
 }
