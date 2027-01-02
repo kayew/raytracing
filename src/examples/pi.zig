@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const util = @import("util.zig");
+const util = @import("util");
 
 pub fn main(init: std.process.Init) void {
     var inside_circle: usize = 0;

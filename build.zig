@@ -34,12 +34,36 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("run", "Run the application");
     run_step.dependOn(&run_cmd.step);
 
-    // Test
-    const tests = b.addTest(.{
-        .root_module = root,
+    const util = b.createModule(.{
+        .root_source_file = b.path("src/util.zig"),
+        .target = target,
+        .optimize = optimize,
     });
 
-    const run_tests = b.addRunArtifact(tests);
-    const test_step = b.step("test", "Run unit tests");
-    test_step.dependOn(&run_tests.step);
+    const examples = [_][]const u8{
+        "pi",
+        "integrate_x_sq",
+    };
+
+    for (examples) |name| {
+        const example = b.addExecutable(.{
+            .name = name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(
+                    b.fmt("src/examples/{s}.zig", .{name}),
+                ),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{
+                    .{ .name = "util", .module = util },
+                },
+            }),
+        });
+
+        const run_example = b.addRunArtifact(example);
+        run_example.addPassthruArgs();
+
+        const step = b.step(name, b.fmt("Run {s} example", .{name}));
+        step.dependOn(&run_example.step);
+    }
 }
