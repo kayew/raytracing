@@ -191,8 +191,11 @@ pub const Camera = struct {
 
         const surface = rec.mat.scatter(r, &rec) orelse return color_from_emission;
 
-        const scatter = surface.attenuation * self.rayColor(&surface.scattered, depth - 1, world);
+        const scattering_pdf = rec.mat.scatteringPDF(r, &rec, &surface.scattered);
+        const pdf_value = scattering_pdf;
 
-        return color_from_emission + scatter;
+        const color_from_scatter: Color = vec3.div((vec3.scaled(surface.attenuation, scattering_pdf) * self.rayColor(&surface.scattered, depth - 1, world)), pdf_value);
+
+        return color_from_emission + color_from_scatter;
     }
 };

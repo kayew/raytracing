@@ -43,6 +43,18 @@ pub const Material = union(enum) {
             inline else => @as(Color, @splat(0)),
         };
     }
+
+    pub fn scatteringPDF(
+        self: Material,
+        ray: *const Ray,
+        rec: *const HitRecord,
+        scattered: *const Ray,
+    ) f64 {
+        return switch (self) {
+            .lambertian => |mat| mat.scatteringPDF(ray, rec, scattered),
+            inline else => 0,
+        };
+    }
 };
 
 pub const Lambertian = struct {
@@ -72,6 +84,16 @@ pub const Lambertian = struct {
             .attenuation = self.tex.value(rec.u, rec.v, rec.p),
             .scattered = .initTime(rec.p, scatter_direction, r_in.time),
         };
+    }
+
+    pub fn scatteringPDF(
+        _: Lambertian,
+        _: *const Ray,
+        rec: *const HitRecord,
+        scattered: *const Ray,
+    ) f64 {
+        const cos_theta = vec3.dot(rec.normal, vec3.unitVector(scattered.direction));
+        return @max(0.0, cos_theta) / std.math.pi;
     }
 };
 
