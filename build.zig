@@ -43,6 +43,7 @@ pub fn build(b: *std.Build) void {
     const examples = [_][]const u8{
         "pi",
         "integrate_x_sq",
+        "estimate_halfway",
     };
 
     for (examples) |name| {
@@ -50,7 +51,7 @@ pub fn build(b: *std.Build) void {
             .name = name,
             .root_module = b.createModule(.{
                 .root_source_file = b.path(
-                    b.fmt("src/examples/{s}.zig", .{name}),
+                    b.fmt("examples/{s}.zig", .{name}),
                 ),
                 .target = target,
                 .optimize = optimize,

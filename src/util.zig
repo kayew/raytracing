@@ -9,7 +9,7 @@ pub fn toFloat(x: anytype) f64 {
 }
 
 pub fn degreeToRad(degrees: f64) f64 {
-    return degrees * std.math.pi / 180.0;
+    return degrees * std.math.deg_per_rad;
 }
 
 pub fn seedRandom(seed: u64) void {

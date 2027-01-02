@@ -6,6 +6,7 @@
         "build.zig",
         "build.zig.zon",
         "src",
+        "examples",
     },
     .fingerprint = 0x55933e10ff4375c9,
 }
