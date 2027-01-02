@@ -43,8 +43,8 @@ fn bouncing_spheres(init: std.process.Init) !void {
 
     for (0..22) |i| {
         for (0..22) |j| {
-            const a = @as(f64, @floatFromInt(i)) - 11.0;
-            const b = @as(f64, @floatFromInt(j)) - 11.0;
+            const a = util.toFloat(i) - 11.0;
+            const b = util.toFloat(j) - 11.0;
 
             const choose_mat = util.randomDouble();
 
@@ -450,7 +450,7 @@ fn cornell_box(init: std.process.Init) !void {
     const cam: Camera = .{
         .aspect_ratio = 1.0,
         .image_width = 600,
-        .samples_per_pixel = 200,
+        .samples_per_pixel = 64,
         .max_depth = 50,
         .background = @splat(0),
 
@@ -594,8 +594,8 @@ fn finalScene(
 
     for (0..boxes_per_side) |i| {
         for (0..boxes_per_side) |j| {
-            const x0 = -1000.0 + @as(f64, @floatFromInt(i)) * w;
-            const z0 = -1000.0 + @as(f64, @floatFromInt(j)) * w;
+            const x0 = -1000.0 + util.toFloat(i) * w;
+            const z0 = -1000.0 + util.toFloat(j) * w;
             const y0 = 0.0;
 
             const x1 = x0 + w;
@@ -777,7 +777,7 @@ fn finalScene(
 }
 
 pub fn main(init: std.process.Init) !void {
-    switch (10) {
+    switch (7) {
         1 => try bouncing_spheres(init),
         2 => try checkered_spheres(init),
         3 => try earth(init),

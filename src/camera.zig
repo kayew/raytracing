@@ -29,6 +29,8 @@ pub const Camera = struct {
         image_height: usize,
         pixel_samples_scale: f64,
         center: vec3.Point3,
+        sqrt_spp: usize,
+        recip_sqrt_spp: f64,
         pixel00_loc: vec3.Point3,
         pixel_delta_u: vec3.Vec3,
         pixel_delta_v: vec3.Vec3,
@@ -55,9 +57,11 @@ pub const Camera = struct {
             for (0..self.image_width) |i| {
                 var pixel_color: color.Color = @splat(0);
 
-                for (0..self.samples_per_pixel) |_| {
-                    const r = getRay(self, &state, i, j);
-                    pixel_color += self.rayColor(&r, self.max_depth, world);
+                for (0..state.sqrt_spp) |s_j| {
+                    for (0..state.sqrt_spp) |s_i| {
+                        const r = getRay(self, &state, i, j, s_i, s_j);
+                        pixel_color += self.rayColor(&r, self.max_depth, world);
+                    }
                 }
 
                 try color.writeColor(
@@ -81,6 +85,10 @@ pub const Camera = struct {
 
         const height: f64 = @floatFromInt(image_height);
         const center: vec3.Point3 = self.lookfrom;
+
+        const sqrt_spp: usize = @trunc(@sqrt(samples));
+        const pixel_samples_scale = 1.0 / util.toFloat(sqrt_spp * sqrt_spp);
+        const recip_sqrt_spp = 1.0 / util.toFloat(sqrt_spp);
 
         // Viewport dimensions
         const look_delta = self.lookfrom - self.lookat;
@@ -116,8 +124,10 @@ pub const Camera = struct {
 
         return .{
             .image_height = image_height,
-            .pixel_samples_scale = 1.0 / samples,
+            .pixel_samples_scale = pixel_samples_scale,
             .center = center,
+            .sqrt_spp = sqrt_spp,
+            .recip_sqrt_spp = recip_sqrt_spp,
             .pixel00_loc = pixel00_loc,
             .pixel_delta_u = pixel_delta_u,
             .pixel_delta_v = pixel_delta_v,
@@ -129,8 +139,15 @@ pub const Camera = struct {
         };
     }
 
-    fn getRay(self: *const Camera, state: *const RenderState, i: usize, j: usize) Ray {
-        const off_x, const off_y, _ = sampleSquare();
+    fn getRay(
+        self: *const Camera,
+        state: *const RenderState,
+        i: usize,
+        j: usize,
+        s_i: usize,
+        s_j: usize,
+    ) Ray {
+        const off_x, const off_y, _ = sampleSquareStratified(state, s_i, s_j);
 
         const x: f64 = @floatFromInt(i);
         const y: f64 = @floatFromInt(j);
@@ -144,6 +161,12 @@ pub const Camera = struct {
         const ray_time = util.randomDouble();
 
         return Ray.initTime(ray_origin, ray_dir, ray_time);
+    }
+
+    fn sampleSquareStratified(state: *const RenderState, s_i: usize, s_j: usize) vec3.Vec3 {
+        const px = ((util.toFloat(s_i) + util.randomDouble()) * state.recip_sqrt_spp) - 0.5;
+        const py = ((util.toFloat(s_j) + util.randomDouble()) * state.recip_sqrt_spp) - 0.5;
+        return .{ px, py, 0 };
     }
 
     fn sampleSquare() vec3.Vec3 {

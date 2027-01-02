@@ -4,6 +4,10 @@ pub const inf: f64 = std.math.inf(f64);
 
 var prng = std.Random.DefaultPrng.init(42);
 
+pub fn toFloat(x: anytype) f64 {
+    return @floatFromInt(x);
+}
+
 pub fn degreeToRad(degrees: f64) f64 {
     return degrees * std.math.pi / 180.0;
 }
