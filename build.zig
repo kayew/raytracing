@@ -34,8 +34,8 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("run", "Run the application");
     run_step.dependOn(&run_cmd.step);
 
-    const util = b.createModule(.{
-        .root_source_file = b.path("src/util.zig"),
+    const raytracing = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
         .target = target,
         .optimize = optimize,
     });
@@ -44,6 +44,7 @@ pub fn build(b: *std.Build) void {
         "pi",
         "integrate_x_sq",
         "estimate_halfway",
+        "sphere_importance",
     };
 
     for (examples) |name| {
@@ -56,7 +57,7 @@ pub fn build(b: *std.Build) void {
                 .target = target,
                 .optimize = optimize,
                 .imports = &.{
-                    .{ .name = "util", .module = util },
+                    .{ .name = "raytracing", .module = raytracing },
                 },
             }),
         });

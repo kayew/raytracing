@@ -1,6 +1,7 @@
 const std = @import("std");
 
-const util = @import("util");
+const rt = @import("raytracing");
+const util = rt.util;
 
 fn icd(d: f64) f64 {
     return 8.0 * std.math.pow(f64, d, 1.0 / 3.0);

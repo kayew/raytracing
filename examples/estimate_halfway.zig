@@ -1,7 +1,8 @@
 const std = @import("std");
 const m = std.math;
 
-const util = @import("util");
+const rt = @import("raytracing");
+const util = rt.util;
 
 const Sample = struct {
     x: f64,

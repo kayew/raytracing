@@ -1,6 +1,7 @@
 const std = @import("std");
 
-const util = @import("util");
+const rt = @import("raytracing");
+const util = rt.util;
 
 pub fn main(init: std.process.Init) void {
     var inside_circle: usize = 0;
