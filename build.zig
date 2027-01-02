@@ -46,6 +46,8 @@ pub fn build(b: *std.Build) void {
         "integrate_x_sq",
         "estimate_halfway",
         "sphere_importance",
+        "sphere_plot",
+        "cos_cubed",
     };
 
     for (examples) |name| {
