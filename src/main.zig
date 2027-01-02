@@ -1,30 +1,19 @@
 const std = @import("std");
 
-const BVH_Node = @import("bvh.zig").BVH_Node;
-const Camera = @import("camera.zig").Camera;
-const color = @import("color.zig");
-const hittable = @import("hittable.zig");
-const Hittable = hittable.Hittable;
-const HittableList = hittable.HittableList;
-const ConstantMedium = hittable.ConstantMedium;
-const Interval = @import("interval.zig").Interval;
-const mats = @import("material.zig");
-const Material = mats.Material;
-const Ray = @import("ray.zig").Ray;
-const texture = @import("texture.zig");
-const Texture = texture.Texture;
-const CheckerTexture = texture.CheckerTexture;
-const ImageTexture = texture.ImageTexture;
-const NoiseTexture = texture.NoiseTexture;
-const util = @import("util.zig");
-const vec3 = @import("vec3.zig");
+const rt = @import("raytracing");
+const util = rt.util;
+const vec3 = rt.vec3;
+const Camera = rt.Camera;
+const Hittable = rt.Hittable;
+const HittableList = rt.HittableList;
+const Material = rt.Material;
 
 fn bouncing_spheres(init: std.process.Init) !void {
     // World
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    const checker = CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
+    const checker = rt.CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
 
     const mat_ground: Material = .{
         .lambertian = .init(.{
@@ -48,19 +37,19 @@ fn bouncing_spheres(init: std.process.Init) !void {
 
             const choose_mat = util.randomDouble();
 
-            const center: vec3.Point3 = .{
+            const center: rt.Point3 = .{
                 a + 0.9 * util.randomDouble(),
                 0.2,
                 b + 0.9 * util.randomDouble(),
             };
 
-            const exclusion_center: vec3.Point3 = .{ 4, 0.2, 0 };
+            const exclusion_center: rt.Point3 = .{ 4, 0.2, 0 };
 
             if (vec3.length(center - exclusion_center) > 0.9) {
                 if (choose_mat < 0.8) {
                     // diffuse
                     const albedo = vec3.random() * vec3.random();
-                    const center2 = center + @as(vec3.Vec3, .{ 0, util.randomDoubleRange(0, 0.5), 0 });
+                    const center2 = center + @as(rt.Vec3, .{ 0, util.randomDoubleRange(0, 0.5), 0 });
 
                     const mat_sphere = try mat_allocator.create(Material);
 
@@ -108,11 +97,10 @@ fn bouncing_spheres(init: std.process.Init) !void {
     var bvh_arena = std.heap.ArenaAllocator.init(init.gpa);
     defer bvh_arena.deinit();
 
-    const root = try BVH_Node.init(bvh_arena.allocator(), &world);
+    const root = try rt.BVH_Node.init(bvh_arena.allocator(), &world);
 
     const scene: Hittable = .{ .bvh = root };
 
-    // Camera
     var cam: Camera = .{
         .aspect_ratio = 16.0 / 9.0,
         .image_width = 400,
@@ -140,7 +128,7 @@ fn checkered_spheres(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    const checker = CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
+    const checker = rt.CheckerTexture.initColor(0.32, .{ 0.2, 0.3, 0.1 }, .{ 0.9, 0.9, 0.9 });
 
     const mat_ground: Material = .{
         .lambertian = .init(.{
@@ -183,7 +171,7 @@ fn earth(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    var earth_texture = try ImageTexture.init("images/earthmap.jpg");
+    var earth_texture = try rt.ImageTexture.init("images/earthmap.jpg");
     defer earth_texture.deinit();
 
     const mat_earth: Material = .{
@@ -224,7 +212,7 @@ fn perlin_spheres(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    const pertext = NoiseTexture.init(4);
+    const pertext = rt.NoiseTexture.init(4);
 
     const mat_ground: Material = .{
         .lambertian = .init(.{
@@ -322,7 +310,7 @@ fn simple_light(init: std.process.Init) !void {
     var world = HittableList.init(init.gpa);
     defer world.deinit();
 
-    const pertext = NoiseTexture.init(4);
+    const pertext = rt.NoiseTexture.init(4);
 
     const mat_ground: Material = .{
         .lambertian = .init(.{
@@ -534,8 +522,8 @@ fn cornell_smoke(init: std.process.Init) !void {
     const box2_rot: Hittable = .{ .rotate_y = .init(&box2_obj, -18) };
     const box2_trans: Hittable = .{ .translate = .init(&box2_rot, .{ 130, 0, 65 }) };
 
-    const black_smoke = ConstantMedium.initColor(&box1_trans, 0.01, @splat(0));
-    const white_smoke = ConstantMedium.initColor(&box2_trans, 0.01, @splat(1));
+    const black_smoke = rt.ConstantMedium.initColor(&box1_trans, 0.01, @splat(0));
+    const white_smoke = rt.ConstantMedium.initColor(&box2_trans, 0.01, @splat(1));
 
     try world.add(.{ .constant_medium = &black_smoke });
     try world.add(.{ .constant_medium = &white_smoke });
@@ -616,7 +604,7 @@ fn finalScene(
     }
 
     try world.add(.{
-        .bvh = try BVH_Node.init(allocator, &boxes1),
+        .bvh = try rt.BVH_Node.init(allocator, &boxes1),
     });
 
     // Light
@@ -635,8 +623,8 @@ fn finalScene(
     });
 
     // Moving sphere
-    const center1: vec3.Point3 = .{ 400, 400, 200 };
-    const center2 = center1 + @as(vec3.Vec3, .{ 30, 0, 0 });
+    const center1: rt.Point3 = .{ 400, 400, 200 };
+    const center2 = center1 + @as(rt.Vec3, .{ 30, 0, 0 });
 
     const sphere_material: Material = .{
         .lambertian = .initColor(.{ 0.7, 0.3, 0.1 }),
@@ -669,7 +657,7 @@ fn finalScene(
         .sphere = .init(.{ 360, 150, 145 }, 70, &glass),
     };
 
-    const blue_medium = ConstantMedium.initColor(
+    const blue_medium = rt.ConstantMedium.initColor(
         &boundary1,
         0.2,
         .{ 0.2, 0.4, 0.9 },
@@ -683,7 +671,7 @@ fn finalScene(
         .sphere = .init(.{ 0, 0, 0 }, 5000, &glass),
     };
 
-    const atmosphere = ConstantMedium.initColor(
+    const atmosphere = rt.ConstantMedium.initColor(
         &boundary2,
         0.0001,
         @splat(1),
@@ -692,7 +680,7 @@ fn finalScene(
     try world.add(.{ .constant_medium = &atmosphere });
 
     // Earth
-    var earth_texture = try ImageTexture.init("images/earthmap.jpg");
+    var earth_texture = try rt.ImageTexture.init("images/earthmap.jpg");
     defer earth_texture.deinit();
 
     const earth_material: Material = .{
@@ -706,7 +694,7 @@ fn finalScene(
     });
 
     // Perlin noise sphere
-    const pertext = NoiseTexture.init(0.2);
+    const pertext = rt.NoiseTexture.init(0.2);
 
     const noise_material: Material = .{
         .lambertian = .init(.{
@@ -740,7 +728,7 @@ fn finalScene(
     }
 
     const cluster: Hittable = .{
-        .bvh = try BVH_Node.init(allocator, &boxes2),
+        .bvh = try rt.BVH_Node.init(allocator, &boxes2),
     };
 
     const rotated_cluster: Hittable = .{
@@ -751,7 +739,6 @@ fn finalScene(
         .translate = .init(&rotated_cluster, .{ -100, 270, 395 }),
     });
 
-    // Camera
     const cam: Camera = .{
         .aspect_ratio = 1.0,
         .image_width = image_width,

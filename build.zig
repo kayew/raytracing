@@ -5,6 +5,12 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const root = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const main = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
@@ -12,16 +18,17 @@ pub fn build(b: *std.Build) void {
     });
 
     // External dependencies
-    root.addIncludePath(b.path("external"));
-    root.addCSourceFile(.{
+    main.addIncludePath(b.path("external"));
+    main.addCSourceFile(.{
         .file = b.path("external/stb_image.c"),
         .flags = &.{},
     });
+    main.addImport("raytracing", root);
 
     // Executable
     const exe = b.addExecutable(.{
         .name = "raytracing",
-        .root_module = root,
+        .root_module = main,
     });
 
     b.installArtifact(exe);
@@ -33,12 +40,6 @@ pub fn build(b: *std.Build) void {
 
     const run_step = b.step("run", "Run the application");
     run_step.dependOn(&run_cmd.step);
-
-    const raytracing = b.createModule(.{
-        .root_source_file = b.path("src/root.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
 
     const examples = [_][]const u8{
         "pi",
@@ -56,11 +57,10 @@ pub fn build(b: *std.Build) void {
                 ),
                 .target = target,
                 .optimize = optimize,
-                .imports = &.{
-                    .{ .name = "raytracing", .module = raytracing },
-                },
             }),
         });
+
+        example.root_module.addImport("raytracing", root);
 
         const run_example = b.addRunArtifact(example);
         run_example.addPassthruArgs();
