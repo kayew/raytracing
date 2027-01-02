@@ -75,7 +75,7 @@ pub const Lambertian = struct {
         r_in: *const Ray,
         rec: *const HitRecord,
     ) ?ScatterRecord {
-        var scatter_direction = rec.normal + vec3.randomUnitVector();
+        var scatter_direction = vec3.randomOnHemisphere(rec.normal);
 
         if (vec3.nearZero(scatter_direction))
             scatter_direction = rec.normal;
@@ -92,8 +92,9 @@ pub const Lambertian = struct {
         rec: *const HitRecord,
         scattered: *const Ray,
     ) f64 {
-        const cos_theta = vec3.dot(rec.normal, vec3.unitVector(scattered.direction));
-        return @max(0.0, cos_theta) / std.math.pi;
+        _ = rec;
+        _ = scattered;
+        return 1.0 / (std.math.tau);
     }
 };
 
